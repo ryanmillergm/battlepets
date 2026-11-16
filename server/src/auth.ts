@@ -13,7 +13,11 @@ const displayNameSchema = z.string().trim().min(1).max(24);
 const codeSchema = z.string().regex(/^\d{6}$/);
 const registerSchema = z.object({ inviteCode: z.string().min(8).max(128).optional(), email: emailSchema, password: passwordSchema, username: usernameSchema, displayName: displayNameSchema });
 const verifySchema = z.object({ email: emailSchema, code: codeSchema });
-const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(128) });
+const loginSchema = z.object({
+  identifier: z.string().trim().min(3).max(254).optional(),
+  email: z.string().trim().min(3).max(254).optional(),
+  password: z.string().min(1).max(128),
+}).refine((input) => Boolean(input.identifier ?? input.email), { message: "Email or username is required" });
 const refreshSchema = z.object({ refreshToken: z.string().min(20).max(300) });
 const forgotSchema = z.object({ email: emailSchema });
 const resetSchema = z.object({ email: emailSchema, code: codeSchema, password: passwordSchema });
@@ -29,6 +33,11 @@ function safeHashEquals(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
+function hasVerifiedBadge(config: ServerConfig, id: string): boolean {
+  if (config.OWNER_ACCOUNT_ID === id) return true;
+  return (config.DEVELOPER_ACCOUNT_IDS ?? "").split(",").map((value) => value.trim()).filter(Boolean).includes(id);
+}
+
 async function issueSession(app: FastifyInstance, db: PrismaClient, config: ServerConfig, accountId: string, familyId: string = randomUUID()) {
   const id = randomUUID();
   const raw = `${id}.${randomBytes(32).toString("base64url")}`;
@@ -36,7 +45,7 @@ async function issueSession(app: FastifyInstance, db: PrismaClient, config: Serv
   return { accessToken: app.jwt.sign({ sub: accountId }, { expiresIn: `${config.ACCESS_TOKEN_MINUTES}m` }), refreshToken: raw, expiresInSeconds: config.ACCESS_TOKEN_MINUTES * 60 };
 }
 
-async function accountId(request: FastifyRequest): Promise<string> {
+export async function accountId(request: FastifyRequest): Promise<string> {
   await request.jwtVerify();
   const user = request.user as { sub?: unknown };
   const subject = user.sub;
@@ -117,7 +126,10 @@ export function registerAuthRoutes(app: FastifyInstance, db: PrismaClient, confi
 
   app.post("/v1/auth/login", { config: { rateLimit: { max: 10, timeWindow: "15 minutes" } } }, async (request, reply) => {
     const input = loginSchema.parse(request.body);
-    const account = await db.account.findUnique({ where: { email: input.email } });
+    const identifier = (input.identifier ?? input.email ?? "").toLowerCase();
+    const account = identifier.includes("@")
+      ? await db.account.findUnique({ where: { email: identifier } })
+      : await db.account.findFirst({ where: { profiles: { some: { normalizedUsername: identifier } } } });
     if (!account || account.status !== "ACTIVE" || !(await argon2.verify(account.passwordHash, input.password))) return reply.code(401).send({ code: "INVALID_CREDENTIALS" });
     return reply.send(await issueSession(app, db, config, account.id));
   });
@@ -183,7 +195,7 @@ export function registerAuthRoutes(app: FastifyInstance, db: PrismaClient, confi
     const id = await accountId(request);
     const account = await db.account.findUnique({ where: { id }, select: { id: true, email: true, emailVerifiedAt: true, role: true, status: true, profiles: { select: { id: true, username: true, displayName: true, avatarId: true } } } });
     if (!account) return reply.code(404).send({ code: "ACCOUNT_NOT_FOUND" });
-    return reply.send({ ...account, verified: config.OWNER_ACCOUNT_ID === account.id });
+    return reply.send({ ...account, verified: hasVerifiedBadge(config, account.id) });
   });
 
   app.patch("/v1/profile", async (request, reply) => {

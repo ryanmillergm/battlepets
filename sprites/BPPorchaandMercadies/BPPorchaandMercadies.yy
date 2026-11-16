@@ -2,10 +2,10 @@
   "$GMSprite":"v2",
   "%Name":"BPPorchaandMercadies",
   "bboxMode":0,
-  "bbox_bottom":123,
-  "bbox_left":6,
-  "bbox_right":131,
-  "bbox_top":35,
+  "bbox_bottom":249,
+  "bbox_left":12,
+  "bbox_right":283,
+  "bbox_top":71,
   "collisionKind":1,
   "collisionTolerance":0,
   "DynamicTexturePage":false,
@@ -13,10 +13,11 @@
   "For3D":false,
   "frames":[
     {"$GMSpriteFrame":"v1","%Name":"a94d5a14-bcce-484b-a87f-d585d989e85b","name":"a94d5a14-bcce-484b-a87f-d585d989e85b","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
+    {"$GMSpriteFrame":"v1","%Name":"378be4d8-d6c8-4e59-81bd-c2ef0a6f8d26","name":"378be4d8-d6c8-4e59-81bd-c2ef0a6f8d26","resourceType":"GMSpriteFrame","resourceVersion":"2.0",},
   ],
   "gridX":0,
   "gridY":0,
-  "height":132,
+  "height":266,
   "HTile":false,
   "layers":[
     {"$GMImageLayer":"","%Name":"c56003cf-0f63-4dae-af10-002c59248d9f","blendMode":0,"displayName":"default","isLocked":false,"name":"c56003cf-0f63-4dae-af10-002c59248d9f","opacity":100.0,"resourceType":"GMImageLayer","resourceVersion":"2.0","visible":true,},
@@ -49,7 +50,7 @@
     },
     "eventStubScript":null,
     "eventToFunction":{},
-    "length":1.0,
+    "length":2.0,
     "lockOrigin":false,
     "moments":{
       "$KeyframeStore<MomentsEventKeyframe>":"",
@@ -71,6 +72,9 @@
             {"$Keyframe<SpriteFrameKeyframe>":"","Channels":{
                 "0":{"$SpriteFrameKeyframe":"","Id":{"name":"a94d5a14-bcce-484b-a87f-d585d989e85b","path":"sprites/BPPorchaandMercadies/BPPorchaandMercadies.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
               },"Disabled":false,"id":"76cc49cb-9475-4884-be8f-dee58cdc802b","IsCreationKey":false,"Key":0.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
+            {"$Keyframe<SpriteFrameKeyframe>":"","Channels":{
+                "0":{"$SpriteFrameKeyframe":"","Id":{"name":"378be4d8-d6c8-4e59-81bd-c2ef0a6f8d26","path":"sprites/BPPorchaandMercadies/BPPorchaandMercadies.yy",},"resourceType":"SpriteFrameKeyframe","resourceVersion":"2.0",},
+              },"Disabled":false,"id":"88f95aec-2e79-49ea-ab27-0df5875de5b6","IsCreationKey":false,"Key":1.0,"Length":1.0,"resourceType":"Keyframe<SpriteFrameKeyframe>","resourceVersion":"2.0","Stretch":false,},
           ],"resourceType":"KeyframeStore<SpriteFrameKeyframe>","resourceVersion":"2.0",},"modifiers":[],"name":"frames","resourceType":"GMSpriteFramesTrack","resourceVersion":"2.0","spriteId":null,"trackColour":0,"tracks":[],"traits":0,},
     ],
     "visibleRange":null,
@@ -86,5 +90,5 @@
   },
   "type":0,
   "VTile":false,
-  "width":132,
+  "width":290,
 }

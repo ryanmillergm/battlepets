@@ -58,6 +58,7 @@ Effects resolve in this order:
 - After confirmation, input pauses briefly while the attack name, result, and damage are presented; the board remains visible.
 - Players can press `F` to flip open a larger detail panel for the targeted opponent, including health, tags, attacks, ability, and that opponent's specialty card. Within the panel, `A` shows the acting pet and `T` returns to the target pet.
 - During Bot and Local matches, `Escape` opens a confirmation screen. Players may resume, abandon the match and return to the main menu, or exit Battlepets. Leaving an offline match does not save it.
+- The Play mode selector uses polished colored cards without shortcut dashes: Bots uses layered blue shades, Local uses darker green shades, and the planned Online mode uses layered orange shades. Keyboard shortcuts remain B, L, and O.
 - The battle control bar shows `H: All Controls`. Pressing `H` opens a complete control reference without advancing the match; `H` or `Escape` closes it.
 
 ## Modes and progression
@@ -80,7 +81,7 @@ Bot matches offer Relaxed, Normal, and Quick turn-presentation speeds. This sett
 
 ## Collection and shop
 
-- After the title screen, the main hub presents Inventory, Play, and Shop. Play centers the Bot, Local, and planned Online modes, with a planned Settings entry on the left and green Trading entry on the right. Settings currently reports that it is coming soon. Trading opens a dark-green submenu with planned Trade Up and Player Trading choices; selecting either reports that it is coming in M4. The separate main-hub Shop opens with `S`; its PET PACKS card opens with `P` or a left click.
+- After the title screen, the main hub presents Inventory, Play, and Shop. Play centers the Bot, Local, and planned Online modes, with a planned Settings entry on the left and green Trading entry on the right. Settings currently reports that it is coming soon. Trading opens a dark-green submenu with Trade Up and Player Trading. Player Trading uses a dark-green interface, sends an online invitation by unique username, expires unanswered invitations after 30 seconds, and slides the pet-selection panel upward when accepted. Players can use the mouse wheel to browse every owned tradable pet and may offer one non-Exalted, non-owner-only Battlepet. A player may offer nothing when the other player offers a pet, but both players must press Trade. Completion shows each player what they received, including an explicit no-pet result. The separate main-hub Shop opens with `S`; its PET PACKS card opens with `P` or a left click.
 - The local development pack shop sells Basic (30 coins), Uncommon (50), Epic (75), and Legendary (100) packs. Each contains two different pets and displays its exact rarity and per-pet draw odds before confirmation.
 - Each Epic pack draw has a 10% chance for Bailly and a 10% chance for Jack (20% Epic total), with 30% Basic and 50% Uncommon chances.
 - Each Legendary pack draw has a 1.5% chance for Axle and a 1.5% chance for Porcha & Mercadies (3% Legendary total in the current catalog). Pack and Epic-to-Legendary Trade Up selection preserve these fixed rare-pet chances once less-rare Legendary pets are added; ordinary Legendary pets share the remaining probability.

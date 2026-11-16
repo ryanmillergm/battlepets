@@ -1,5 +1,9 @@
 # Progress
 
+- [x] Added a five-level visual progression structure for Lucky Jack. Level 1 is the original coin-flipping design; Level 2 adds a bright green collar, a clover-stamped coin, and a four-leaf clover that flies across him every five seconds. Level 3 adds a gold-outlined three-leaf-clover collar tag, an emerald coin rim, and speeds the flying four-leaf clover up to every two seconds. Level 4 changes the tag to four leaves, replaces the coin with a flipping gold three-leaf clover, rests a four-leaf clover on his head, and flies a four-leaf clover across every second. Level 5 is reserved for a future design.
+
+- [x] Added Lucky Jack, an animated green-eyed Jack variant whose left front paw continuously flips a gold coin. Lucky Jack currently uses Jack's Epic rarity, health, and attacks until custom gameplay stats are chosen.
+
 ## Axle roster update
 
 - [x] Replaced the Ripple placeholder with Axle and assigned the `Axle` sprite asset.
@@ -20,6 +24,7 @@
 - [x] Added Inventory with duplicate counts, two-step selling, lineup cleanup, and rarity-based coin returns.
 - [x] Added the Inventory / Play / Shop hub plus keyboard and mouse pack navigation.
 - [x] Replaced the redundant Shop link inside Play with a green Trading entry and added a dark-green submenu for planned Trade Up and Player Trading flows with keyboard and mouse selection.
+- [-] Added the first online Player Trading flow: unique-username invitations, offline detection, 30-second accept/decline requests, one-pet offers, readiness, cancellation, and completed client swaps. The invitation coordinator is server-controlled; production still needs authoritative server inventory persistence before public release.
 - [x] Centered the Play submenu's game modes and added a left-side planned Settings entry with keyboard and mouse feedback.
 - [x] Implemented persistent Trade Up exchanges with player-selected same-rarity copies, confirmation, lineup cleanup, and a white reward-reveal screen.
 - [-] Added left-click support across the title, menus, setup, roster, collection, transitions, pause, results, Shop, Inventory, Trading, and battle selection/action flows; hands-on full mouse-only verification remains.
@@ -62,9 +67,12 @@
 - [-] Implement authentication, MFA, authorization, and audit logging. Invite-only player registration, verification, login, rotating sessions, password recovery, and profile lookup are implemented; admin MFA/authorization/audit operations remain.
 - [x] Add initial Prisma migrations, Mailpit/Mailtrap email adapters, account integration tests, and fail-closed registration modes.
 - [x] Add GitHub CI definitions for PostgreSQL-backed service tests, admin builds, GameMaker source checks, staging-only production promotion, immutable container builds, and post-test deployment.
-- [-] Connect the GameMaker launch flow to signup, verification, login, offline mode, and device-bound session restoration; packaged Windows hands-on verification remains.
+- [x] Connect the GameMaker launch flow to signup, verification, login, offline mode, and device-bound session restoration. Valid online logins now restore automatically after restart, and temporary server outages no longer erase the saved session.
 - [x] Add protected one-use owner/tester invitations, preserve the reserved Glitch username, bind the verified badge to an account UUID, and add a local-only client server override.
 - [x] Make Offline a temporary unverified Guest session with 0 starting Battle Coins and prevent its currency, inventory, and setup changes from being written to the local save.
+- [x] Give each online account its own local development save, with new accounts and Guest sessions starting at 0 Battle Coins and 0 owned Battlepets.
+- [x] Support account-ID-based verified badges for both the protected owner and explicitly configured trusted developers.
+- [x] Allow login using either an email address or case-insensitive unique username.
 - [ ] Deploy staging. The inspected existing Droplet has only 1 GB total RAM and is blocked until Dad supplies at least 2 GiB free RAM and 10 GiB free disk without risking its existing website.
 - [ ] Implement admin CRUD, validation, preview, versioning, and publishing APIs/forms.
 
@@ -97,3 +105,5 @@
 - The old follower experiment targets a missing `obj_player` and runs only in Create.
 - The INI pool scripts use inconsistent section names and Pokémon-derived placeholders.
 - `scr_open_pack` is empty and `obj_server` is not a networking implementation.
+- New online accounts now receive a one-time Starter Battlepet Pack containing Rocko, Sid, or Goldy, followed by a one-time 20 Battle Coin welcome reward.
+- Players may begin a battle after owning one Battlepet; two- and three-pet team sizes remain available when enough pets are owned.

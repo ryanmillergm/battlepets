@@ -20,7 +20,18 @@ if (account_request_kind == "logout" && _status == 204) {
 if (_status < 200 || _status >= 300 || is_undefined(_response)) {
     if (is_struct(_response) && variable_struct_exists(_response, "code")) account_message = string_replace_all(_response.code, "_", " ");
     else account_message = _status <= 0 ? "Server unavailable. You can continue offline." : "The server could not complete that request.";
-    if (account_request_kind == "refresh") account_clear_refresh();
+    // A lost connection or temporary server problem must not sign the player
+    // out. Only discard the saved device session when the authentication
+    // service explicitly rejects it as invalid or unauthorized.
+    if (account_request_kind == "refresh" && (_status == 400 || _status == 401 || _status == 403)) {
+        account_clear_refresh();
+        account_message = "Your saved login expired. Please log in again.";
+    }
+    if (string_pos("trade_", account_request_kind) == 1) {
+        player_trade_message = account_message;
+        if (account_request_kind == "trade_invite") player_trade_phase = "find";
+        if (account_request_kind == "trade_ack") { reset_player_trade(); screen = "trading"; }
+    }
     exit;
 }
 
@@ -69,12 +80,32 @@ switch (account_request_kind) {
         break;
     case "account":
         account_id = _response.id;
+        account_save_file = "battlepets_account_" + string(account_id) + ".ini";
+        load_account_progress();
         if (array_length(_response.profiles) > 0) {
             account_username = _response.profiles[0].displayName;
+            account_unique_username = _response.profiles[0].username;
             account_verified = _response.verified;
         }
         keyboard_string = "";
         account_message = "";
-        screen = "main";
+        if (!starter_pet_claimed) screen = "starter_pack";
+        else if (!starter_coins_claimed) screen = "starter_coins";
+        else screen = "main";
+        break;
+    case "trade_ack":
+        reset_player_trade();
+        screen = "trading";
+        break;
+    case "trade_state":
+    case "trade_invite":
+    case "trade_respond":
+    case "trade_offer":
+    case "trade_ready":
+    case "trade_cancel":
+        if (variable_struct_exists(_response, "trade") && is_struct(_response.trade)) {
+            apply_player_trade_state(_response.trade);
+            if (player_trade_phase == "incoming") { screen = "player_trade"; keyboard_string = ""; }
+        }
         break;
 }

@@ -2,7 +2,7 @@ if (string_pos("account_", screen) == 1) {
     if (screen == "account_login") {
         if (account_field == 0) account_email = string_copy(keyboard_string, 1, 254); else account_password = string_copy(keyboard_string, 1, 128);
         if (keyboard_check_pressed(vk_tab)) { account_field = 1 - account_field; account_set_keyboard(); }
-        if (!account_busy && keyboard_check_pressed(vk_enter)) account_send("login", "/v1/auth/login", { email: account_email, password: account_password }, "");
+        if (!account_busy && keyboard_check_pressed(vk_enter)) account_send("login", "/v1/auth/login", { identifier: account_email, password: account_password }, "");
         if (keyboard_check_pressed(vk_f2)) { screen = "account_signup"; account_field = 0; account_message = ""; account_set_keyboard(); }
         if (keyboard_check_pressed(vk_f3)) enter_offline_guest();
         if (keyboard_check_pressed(vk_f5)) { screen = "account_forgot"; account_field = 0; account_message = ""; account_set_keyboard(); }
@@ -11,7 +11,7 @@ if (string_pos("account_", screen) == 1) {
             var _login_x = device_mouse_x_to_gui(0); var _login_y = device_mouse_y_to_gui(0);
             if (_login_y >= 285 && _login_y <= 345) { account_field = 0; account_set_keyboard(); }
             if (_login_y >= 370 && _login_y <= 430) { account_field = 1; account_set_keyboard(); }
-            if (_login_x >= 555 && _login_x <= 1045 && _login_y >= 485 && _login_y <= 545 && !account_busy) account_send("login", "/v1/auth/login", { email: account_email, password: account_password }, "");
+            if (_login_x >= 555 && _login_x <= 1045 && _login_y >= 485 && _login_y <= 545 && !account_busy) account_send("login", "/v1/auth/login", { identifier: account_email, password: account_password }, "");
             if (_login_x >= 555 && _login_x <= 790 && _login_y >= 575 && _login_y <= 635) { screen = "account_signup"; account_field = 0; account_message = ""; account_set_keyboard(); }
             if (_login_x >= 810 && _login_x <= 1045 && _login_y >= 575 && _login_y <= 635) enter_offline_guest();
             if (_login_x >= 650 && _login_x <= 950 && _login_y >= 660 && _login_y <= 715) { screen = "account_forgot"; account_field = 0; account_message = ""; account_set_keyboard(); }
@@ -57,6 +57,14 @@ if (string_pos("account_", screen) == 1) {
         }
     }
     exit;
+}
+
+if (!offline_mode && account_access_token != "" && string_pos("account_", screen) != 1 && screen != "battle" && screen != "handoff") {
+    player_trade_poll_timer -= 1;
+    if (player_trade_poll_timer <= 0 && !account_busy) {
+        player_trade_poll_timer = 60;
+        account_send("trade_state", "/v1/trades/state", {}, account_access_token);
+    }
 }
 
 var _fullscreen_click = false;
@@ -114,7 +122,7 @@ if (screen == "pause") {
     exit;
 }
 
-var _menu_has_back_button = screen == "hub" || screen == "shop" || screen == "inventory" || screen == "pack_shop" || screen == "pack_result" || screen == "mode" || screen == "trading" || screen == "trade_up" || screen == "trade_up_select" || screen == "trade_up_reward" || screen == "setup" || screen == "collection" || screen == "local_roster";
+var _menu_has_back_button = screen == "hub" || screen == "shop" || screen == "inventory" || screen == "pack_shop" || screen == "pack_result" || screen == "mode" || screen == "trading" || screen == "player_trade" || screen == "trade_up" || screen == "trade_up_select" || screen == "trade_up_reward" || screen == "setup" || screen == "collection" || screen == "local_roster";
 var _menu_back_clicked = false;
 if (_menu_has_back_button && mouse_check_button_pressed(mb_left)) {
     var _menu_back_x = device_mouse_x_to_gui(0);
@@ -144,6 +152,10 @@ if (keyboard_check_pressed(vk_escape) || _menu_back_clicked) {
     } else if (screen == "trading") {
         economy_message = "";
         screen = "mode";
+    } else if (screen == "player_trade") {
+        if (player_trade_id != "" && (player_trade_phase == "waiting" || player_trade_phase == "incoming" || player_trade_phase == "offer")) account_send("trade_cancel", "/v1/trades/cancel", { tradeId: player_trade_id }, account_access_token);
+        reset_player_trade();
+        screen = "trading";
     } else if (screen == "trade_up") {
         trade_up_confirm = false;
         economy_message = "";
@@ -167,6 +179,18 @@ if (keyboard_check_pressed(vk_escape) || _menu_back_clicked) {
 }
 
 switch (screen) {
+    case "starter_pack":
+        if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space) || mouse_check_button_pressed(mb_left)) open_starter_pack();
+        break;
+
+    case "starter_pet":
+        if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space) || mouse_check_button_pressed(mb_left)) screen = "starter_coins";
+        break;
+
+    case "starter_coins":
+        if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space) || mouse_check_button_pressed(mb_left)) collect_starter_coins();
+        break;
+
     case "main":
         if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space)) screen = "hub";
         var _tutorial_selected = keyboard_check_pressed(ord("T"));
@@ -326,8 +350,9 @@ switch (screen) {
             var _mode_my = device_mouse_y_to_gui(0);
             if (_mode_mx >= 40 && _mode_mx <= 440 && _mode_my >= 120 && _mode_my <= 300) _settings_selected = true;
             if (_mode_mx >= 1160 && _mode_mx <= 1560 && _mode_my >= 120 && _mode_my <= 335) _trading_selected = true;
-            if (_mode_mx >= 520 && _mode_mx <= 1080 && _mode_my >= 285 && _mode_my < 375) keyboard_key_press(ord("B"));
-            if (_mode_mx >= 520 && _mode_mx <= 1080 && _mode_my >= 375 && _mode_my <= 465) keyboard_key_press(ord("L"));
+            if (_mode_mx >= 520 && _mode_mx <= 1080 && _mode_my >= 270 && _mode_my <= 360) keyboard_key_press(ord("B"));
+            if (_mode_mx >= 520 && _mode_mx <= 1080 && _mode_my >= 380 && _mode_my <= 470) keyboard_key_press(ord("L"));
+            if (_mode_mx >= 520 && _mode_mx <= 1080 && _mode_my >= 490 && _mode_my <= 580) keyboard_key_press(ord("O"));
         }
         if (_settings_selected) economy_message = "Settings are coming soon.";
         if (_trading_selected) {
@@ -336,9 +361,10 @@ switch (screen) {
             screen = "trading";
             break;
         }
+        if (keyboard_check_pressed(ord("O"))) economy_message = "Online battles are coming in M3.";
         if (keyboard_check_pressed(ord("B"))) {
-            if (array_length(owned_pet_ids) < 2) {
-                economy_message = "Own at least 2 different Battlepets before playing.";
+            if (array_length(owned_pet_ids) < 1) {
+                economy_message = "Open your Starter Battlepet Pack before playing.";
             } else {
                 tutorial = false;
                 play_mode = "bot";
@@ -348,8 +374,8 @@ switch (screen) {
             }
         }
         if (keyboard_check_pressed(ord("L"))) {
-            if (array_length(owned_pet_ids) < 2) {
-                economy_message = "Own at least 2 different Battlepets before playing.";
+            if (array_length(owned_pet_ids) < 1) {
+                economy_message = "Open your Starter Battlepet Pack before playing.";
             } else {
                 tutorial = false;
                 play_mode = "local";
@@ -379,7 +405,78 @@ switch (screen) {
                 economy_message = "";
                 screen = "trade_up";
             } else {
-                economy_message = "Player Trading is coming in M4.";
+                if (offline_mode || account_access_token == "") {
+                    economy_message = "Log in online to use Player Trading.";
+                } else {
+                    reset_player_trade();
+                    player_trade_pet_cursor = player_trade_first_pet();
+                    keyboard_string = "";
+                    screen = "player_trade";
+                }
+            }
+        }
+        break;
+
+    case "player_trade":
+        if (player_trade_phase == "find") {
+            player_trade_username = string_copy(keyboard_string, 1, 20);
+            var _send_player_trade = keyboard_check_pressed(vk_enter);
+            if (mouse_check_button_pressed(mb_left)) {
+                var _pt_find_x = device_mouse_x_to_gui(0); var _pt_find_y = device_mouse_y_to_gui(0);
+                if (_pt_find_x >= 560 && _pt_find_x <= 1040 && _pt_find_y >= 440 && _pt_find_y <= 505) _send_player_trade = true;
+            }
+            if (_send_player_trade && !account_busy && string_length(player_trade_username) >= 3) {
+                player_trade_message = "Sending trade request...";
+                account_send("trade_invite", "/v1/trades/invite", { username: player_trade_username }, account_access_token);
+            }
+        } else if (player_trade_phase == "incoming") {
+            var _accept_trade = keyboard_check_pressed(ord("A")) || keyboard_check_pressed(vk_enter);
+            var _decline_trade = keyboard_check_pressed(ord("D"));
+            if (mouse_check_button_pressed(mb_left)) {
+                var _pt_in_x = device_mouse_x_to_gui(0); var _pt_in_y = device_mouse_y_to_gui(0);
+                if (_pt_in_y >= 520 && _pt_in_y <= 590 && _pt_in_x >= 390 && _pt_in_x <= 770) _accept_trade = true;
+                if (_pt_in_y >= 520 && _pt_in_y <= 590 && _pt_in_x >= 830 && _pt_in_x <= 1210) _decline_trade = true;
+            }
+            if (!account_busy && _accept_trade) account_send("trade_respond", "/v1/trades/respond", { tradeId: player_trade_id, accept: true }, account_access_token);
+            if (!account_busy && _decline_trade) account_send("trade_respond", "/v1/trades/respond", { tradeId: player_trade_id, accept: false }, account_access_token);
+        } else if (player_trade_phase == "offer") {
+            player_trade_panel_offset = max(0, player_trade_panel_offset - 65);
+            var _player_trade_pets = [];
+            for (var _pt_pet_index = 0; _pt_pet_index < array_length(catalog.pets); _pt_pet_index++) {
+                var _pt_pet = catalog.pets[_pt_pet_index];
+                if (pet_quantities[_pt_pet_index] > 0 && !_pt_pet.owner_only && _pt_pet.rarity < 4) array_push(_player_trade_pets, _pt_pet_index);
+            }
+            var _pt_max_scroll = max(0, ceil(array_length(_player_trade_pets) / 4) - 1);
+            if (mouse_wheel_up()) player_trade_scroll_row = max(0, player_trade_scroll_row - 1);
+            if (mouse_wheel_down()) player_trade_scroll_row = min(_pt_max_scroll, player_trade_scroll_row + 1);
+            if (player_trade_pet_cursor < 0) player_trade_pet_cursor = player_trade_first_pet();
+            if (keyboard_check_pressed(vk_left)) player_trade_move_pet(-1);
+            if (keyboard_check_pressed(vk_right)) player_trade_move_pet(1);
+            for (var _pt_cursor_position = 0; _pt_cursor_position < array_length(_player_trade_pets); _pt_cursor_position++) {
+                if (_player_trade_pets[_pt_cursor_position] == player_trade_pet_cursor) player_trade_scroll_row = floor(_pt_cursor_position / 4);
+            }
+            var _choose_offer = keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space);
+            var _ready_trade = keyboard_check_pressed(ord("T"));
+            if (mouse_check_button_pressed(mb_left) && player_trade_panel_offset <= 0) {
+                var _pt_offer_x = device_mouse_x_to_gui(0); var _pt_offer_y = device_mouse_y_to_gui(0);
+                if (_pt_offer_y >= 250 && _pt_offer_y <= 600) {
+                    for (var _pt_card = 0; _pt_card < 4; _pt_card++) {
+                        var _pt_visible_position = player_trade_scroll_row * 4 + _pt_card;
+                        var _pt_card_x = 45 + _pt_card * 300;
+                        if (_pt_visible_position < array_length(_player_trade_pets) && _pt_offer_x >= _pt_card_x && _pt_offer_x <= _pt_card_x + 270) {
+                            player_trade_pet_cursor = _player_trade_pets[_pt_visible_position];
+                            _choose_offer = true;
+                        }
+                    }
+                }
+                if (_pt_offer_y >= 760 && _pt_offer_y <= 830 && _pt_offer_x >= 580 && _pt_offer_x <= 1020) _ready_trade = true;
+            }
+            if (_choose_offer && !account_busy && player_trade_pet_cursor >= 0) account_send("trade_offer", "/v1/trades/offer", { tradeId: player_trade_id, petId: catalog.pets[player_trade_pet_cursor].id }, account_access_token);
+            if (_ready_trade && !account_busy && (player_trade_own_offer != "" || player_trade_other_offer != "")) account_send("trade_ready", "/v1/trades/ready", { tradeId: player_trade_id }, account_access_token);
+        } else if (player_trade_phase == "complete" || player_trade_phase == "ended") {
+            if (!account_busy && (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space) || mouse_check_button_pressed(mb_left))) {
+                if (player_trade_id != "") account_send("trade_ack", "/v1/trades/ack", { tradeId: player_trade_id }, account_access_token);
+                else { reset_player_trade(); screen = "trading"; }
             }
         }
         break;

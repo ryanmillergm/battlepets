@@ -9,6 +9,7 @@ import { registerAuthRoutes } from "./auth.js";
 import { loadConfig, type ServerConfig } from "./config.js";
 import { createAccountEmail, type AccountEmail } from "./email.js";
 import { prisma } from "./prisma.js";
+import { registerTradingRoutes } from "./trading.js";
 
 export interface ServerDependencies {
   config?: ServerConfig;
@@ -44,6 +45,7 @@ export function buildServer(dependencies: ServerDependencies = {}) {
   });
 
   registerAuthRoutes(app, db, config, emailer);
+  registerTradingRoutes(app, db);
 
   app.get("/v1/ws", { websocket: true }, (socket) => {
     socket.send(JSON.stringify({ type: "connected", protocolVersion: 1 }));

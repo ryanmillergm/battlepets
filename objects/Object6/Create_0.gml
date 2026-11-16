@@ -8,7 +8,7 @@ if (!opened) {
 
     // --- THE LOOT SYSTEM ---
     // 1. Choose a random pet type
-    var _pet_type = choose(BPPorchaandMercadies, Bailly); // Add different objects
+    var _pet_type = choose(BPPorchaandMercadies_2, Bailly); // Add different objects
 
 	
     // 3. Optional: Destroy pack after a delay
@@ -21,7 +21,7 @@ if (!opened) {
     opened = true;
 
     // Define loot possibilities
-    var _loot_table = [Bailly, BPPorchaandMercadies];
+    var _loot_table = [Bailly, BPPorchaandMercadies_2];
 
     // Pick one randomly
     var _chosen_pet = _loot_table[irandom(array_length(_loot_table) - 1)];

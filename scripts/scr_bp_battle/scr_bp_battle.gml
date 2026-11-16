@@ -7,7 +7,8 @@ function bp_pet_state_create(_definition) {
         stun_turns: 0,
         attack_bonus: 0,
         damage_avoided: false,
-        ghostability_active: false
+        ghostability_active: false,
+        tail_spike_active: false
     };
 }
 
@@ -199,6 +200,7 @@ function bp_apply_action(_match, _player_index, _actor_slot, _action, _target_pl
         if (_action == "super") {
             _actor.super_used = true;
             if (_actor.definition.id == "ghost_axle") _actor.ghostability_active = true;
+            if (_actor.definition.id == "rocko") _actor.tail_spike_active = true;
             if (_actor.definition.id == "porcha_mercadies" || _actor.definition.id == "luna") _extra_turn = true;
             // The current turn's advance immediately removes one stun counter, so
             // four counters here leave Bailly unavailable for her next three rounds.
@@ -219,6 +221,12 @@ function bp_apply_action(_match, _player_index, _actor_slot, _action, _target_pl
         _message = _player.name + "'s " + _actor.definition.name + " used " + _attack.name + " on " + _target.definition.name;
         _message += _sleep_knockout ? ". " + _target.definition.name + " fell asleep and is out until revived. Bailly must rest for 3 rounds, but can still be attacked." : (_target.damage_avoided ? ", but Ghost Axle phased through it." : (_damage == 0 ? ", but a shield blocked it." : " for " + string(_damage) + " damage."));
         if (_attack.stun > 0 && _damage > 0 && bp_pet_alive(_target)) _message += " " + _target.definition.name + " is stunned for its next turn.";
+        if (_action == "super" && _actor.definition.id == "rocko") _message += " Tail Spike is now active!";
+        if (_target.tail_spike_active) {
+            var _spike_damage = bp_damage_pet(_actor, 25, true);
+            _message += " Rocko's active Tail Spike dealt " + string(_spike_damage) + " damage back to " + _actor.definition.name + ".";
+            if (!bp_pet_alive(_actor)) _message += " " + _actor.definition.name + " was knocked out!";
+        }
         if (_extra_turn) _message += " " + _actor.definition.name + " gets another turn!";
     }
 

@@ -35,7 +35,7 @@ Content moves through Draft, Validated, Published, and Retired states. The curre
 ## Security boundaries
 
 - Database, admin, email, consent-provider, payment, and signing secrets exist only on the server.
-- Game clients use short-lived access tokens held in memory; persistent login is deferred until secure Windows credential storage is implemented.
+- Game clients keep short-lived access tokens in memory and store rotating refresh tokens with GameMaker's device-bound secure-save API. A valid saved session restores the account automatically at launch; temporary network/server failures preserve it, while explicit authentication rejection clears it.
 - Admin access requires role checks and MFA.
 - Child online access, chat, payments, and voice each have independent server-side feature gates.
 - Currency changes use an append-only ledger and transactional, idempotent operations.

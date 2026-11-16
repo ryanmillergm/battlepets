@@ -48,6 +48,19 @@ function bp_run_self_tests(_catalog) {
     var _unblocked = bp_damage_pet(_shield_pet, 20, true);
     _passed = bp_test_check(_unblocked == 20 && _shield_pet.health == _shield_pet.definition.max_health - 20, "unblockable bypasses shield") && _passed;
 
+    var _rocko_match = bp_match_create(_catalog, ["Rocko Test", "Opponent"], [false, false], 1, 0);
+    _rocko_match.order = [0, 1];
+    _rocko_match.order_index = 0;
+    _rocko_match.players[0].pets[0] = bp_pet_state_create(_catalog.pets[2]);
+    _rocko_match.players[1].pets[0].health = 100;
+    var _rocko_super = bp_apply_action(_rocko_match, 0, 0, "super", 1, 0);
+    _passed = bp_test_check(_rocko_super && _rocko_match.players[1].pets[0].health == 50, "Tail Spike deals 50 damage") && _passed;
+    _passed = bp_test_check(_rocko_match.players[0].pets[0].tail_spike_active, "Tail Spike activates Rocko's retaliation") && _passed;
+    var _rocko_attacker_health = _rocko_match.players[1].pets[0].health;
+    var _rocko_retaliation = bp_apply_action(_rocko_match, 1, 0, "basic", 0, 0);
+    _passed = bp_test_check(_rocko_retaliation && _rocko_match.players[1].pets[0].health == _rocko_attacker_health - 25, "active Tail Spike deals 25 damage to Rocko's attacker") && _passed;
+    _passed = bp_test_check(string_pos("damage back", _rocko_match.last_message) > 0, "Tail Spike retaliation is announced") && _passed;
+
     var _match = bp_match_create(_catalog, ["Alpha", "Beta"], [false, false], 2, 0);
     var _current = bp_current_player_index(_match);
     var _actor = bp_first_legal_actor(_match, _current);

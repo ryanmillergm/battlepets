@@ -1,5 +1,5 @@
 var _show_fullscreen_button = screen == "main";
-var _show_menu_back = screen == "hub" || screen == "shop" || screen == "inventory" || screen == "pack_shop" || screen == "pack_result" || screen == "mode" || screen == "trading" || screen == "trade_up" || screen == "trade_up_select" || screen == "trade_up_reward" || screen == "setup" || screen == "collection" || screen == "local_roster";
+var _show_menu_back = screen == "hub" || screen == "shop" || screen == "inventory" || screen == "pack_shop" || screen == "pack_result" || screen == "mode" || screen == "trading" || screen == "player_trade" || screen == "trade_up" || screen == "trade_up_select" || screen == "trade_up_reward" || screen == "setup" || screen == "collection" || screen == "local_roster";
 if (!_show_fullscreen_button && !_show_menu_back) exit;
 
 var _button_left = _show_fullscreen_button ? 1360 : 20;

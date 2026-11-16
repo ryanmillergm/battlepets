@@ -69,6 +69,9 @@ describe.skipIf(!enabled)("account API", () => {
     expect(account.statusCode).toBe(200);
     expect(account.json().profiles[0]).toMatchObject({ username: "TestPlayer", displayName: "Test Player" });
 
+    const usernameLogin = await app.inject({ method: "POST", url: "/v1/auth/login", payload: { identifier: "testplayer", password: "correct horse battery staple" } });
+    expect(usernameLogin.statusCode).toBe(200);
+
     const refresh = await app.inject({ method: "POST", url: "/v1/auth/refresh", payload: { refreshToken: tokens.refreshToken } });
     expect(refresh.statusCode).toBe(200);
     expect(refresh.json().refreshToken).not.toBe(tokens.refreshToken);
@@ -139,5 +142,10 @@ describe.skipIf(!enabled)("account API", () => {
     const verified = await ownerApp.inject({ method: "GET", url: "/v1/account", headers: { authorization: `Bearer ${accessToken}` } });
     expect(verified.json()).toMatchObject({ verified: true });
     await ownerApp.close();
+
+    const developerApp = buildServer({ config: { ...config, DEVELOPER_ACCOUNT_IDS: account.id }, db, emailer });
+    const developerVerified = await developerApp.inject({ method: "GET", url: "/v1/account", headers: { authorization: `Bearer ${accessToken}` } });
+    expect(developerVerified.json()).toMatchObject({ verified: true });
+    await developerApp.close();
   });
 });

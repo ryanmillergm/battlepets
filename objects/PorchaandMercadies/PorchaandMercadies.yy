@@ -30,8 +30,8 @@
   "resourceVersion":"2.0",
   "solid":false,
   "spriteId":{
-    "name":"BPPorchaandMercadies",
-    "path":"sprites/BPPorchaandMercadies/BPPorchaandMercadies.yy",
+    "name":"BPPorchaandMercadies_2",
+    "path":"sprites/BPPorchaandMercadies_2/BPPorchaandMercadies_2.yy",
   },
   "spriteMaskId":null,
   "visible":true,

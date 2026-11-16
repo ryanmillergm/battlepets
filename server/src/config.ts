@@ -21,6 +21,7 @@ export const configSchema = z.object({
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().min(3).default("Battle Pets <accounts@battlepets.invalid>"),
   OWNER_ACCOUNT_ID: z.string().uuid().optional(),
+  DEVELOPER_ACCOUNT_IDS: z.string().optional(),
 });
 
 export type ServerConfig = z.infer<typeof configSchema>;

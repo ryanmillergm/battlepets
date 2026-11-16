@@ -7,8 +7,10 @@ global.bp_self_tests_passed = bp_run_self_tests(catalog);
 
 account_id = "";
 account_username = "Guest";
+account_unique_username = "guest";
 account_verified = false;
 offline_mode = false;
+account_save_file = "battlepets_save.ini";
 account_api_url = "https://battlepets-staging.duckdns.org";
 if (file_exists("battlepets_local_server.ini")) {
     ini_open("battlepets_local_server.ini");
@@ -76,6 +78,11 @@ enter_offline_guest = function() {
     account_access_token = "";
     account_refresh_token = "";
     battle_coins = 0;
+    for (var _guest_pet = 0; _guest_pet < array_length(pet_quantities); _guest_pet++) pet_quantities[_guest_pet] = 0;
+    rebuild_owned_pet_ids();
+    cleanup_lineups();
+    bot_lineup_ids = [];
+    local_player_lineups = [];
     account_busy = false;
     account_message = "";
     keyboard_string = "";
@@ -148,9 +155,28 @@ trade_up_confirm = false;
 trade_up_pet_cursor = 0;
 trade_up_selected_counts = array_create(array_length(catalog.pets), 0);
 trade_up_reward_index = -1;
+player_trade_phase = "find";
+player_trade_username = "";
+player_trade_id = "";
+player_trade_other_username = "";
+player_trade_seconds = 0;
+player_trade_own_offer = "";
+player_trade_other_offer = "";
+player_trade_own_ready = false;
+player_trade_other_ready = false;
+player_trade_pet_cursor = 0;
+player_trade_scroll_row = 0;
+player_trade_panel_offset = 0;
+player_trade_poll_timer = 1;
+player_trade_applied_id = "";
+player_trade_message = "";
 pack_cursor = 0;
 pack_confirm_open = false;
 pack_results = [];
+starter_pet_ids = ["rocko", "sid", "goldy"];
+starter_reward_id = "";
+starter_pet_claimed = false;
+starter_coins_claimed = false;
 inventory_cursor = array_length(catalog.pets) - 1;
 inventory_scroll_row = max(0, ceil(array_length(catalog.pets) / 4) - 2);
 sale_confirm_stage = 0;
@@ -193,14 +219,14 @@ get_bot_think_delay = function() {
 
 save_battle_coins = function() {
     if (offline_mode) return;
-    ini_open("battlepets_save.ini");
+    ini_open(account_save_file);
     ini_write_real("currency", "battle_coins", battle_coins);
     ini_close();
 };
 
 save_economy = function() {
     if (offline_mode) return;
-    ini_open("battlepets_save.ini");
+    ini_open(account_save_file);
     ini_write_real("currency", "battle_coins", battle_coins);
     for (var _save_pet = 0; _save_pet < array_length(catalog.pets); _save_pet++) {
         ini_write_real("inventory", catalog.pets[_save_pet].id, pet_quantities[_save_pet]);
@@ -225,6 +251,82 @@ catalog_pet_index_by_id = function(_pet_id) {
     return -1;
 };
 
+reset_player_trade = function() {
+    player_trade_phase = "find";
+    player_trade_username = "";
+    player_trade_id = "";
+    player_trade_other_username = "";
+    player_trade_seconds = 0;
+    player_trade_own_offer = "";
+    player_trade_other_offer = "";
+    player_trade_own_ready = false;
+    player_trade_other_ready = false;
+    player_trade_message = "";
+    player_trade_pet_cursor = 0;
+    player_trade_scroll_row = 0;
+    player_trade_panel_offset = 0;
+    keyboard_string = "";
+};
+
+player_trade_first_pet = function() {
+    for (var _trade_pet = 0; _trade_pet < array_length(catalog.pets); _trade_pet++) {
+        if (pet_quantities[_trade_pet] > 0 && !catalog.pets[_trade_pet].owner_only && catalog.pets[_trade_pet].rarity < 4) return _trade_pet;
+    }
+    return -1;
+};
+
+player_trade_move_pet = function(_direction) {
+    var _count = array_length(catalog.pets);
+    repeat (_count) {
+        player_trade_pet_cursor = (player_trade_pet_cursor + _direction + _count) mod _count;
+        var _pet = catalog.pets[player_trade_pet_cursor];
+        if (pet_quantities[player_trade_pet_cursor] > 0 && !_pet.owner_only && _pet.rarity < 4) return true;
+    }
+    return false;
+};
+
+apply_player_trade_state = function(_trade) {
+    if (!is_struct(_trade)) return;
+    player_trade_id = _trade.id;
+    player_trade_other_username = _trade.otherUsername;
+    player_trade_seconds = _trade.secondsRemaining;
+    player_trade_own_offer = _trade.ownOffer;
+    player_trade_other_offer = _trade.otherOffer;
+    player_trade_own_ready = _trade.ownReady;
+    player_trade_other_ready = _trade.otherReady;
+    switch (_trade.status) {
+        case "PENDING": player_trade_phase = _trade.incoming ? "incoming" : "waiting"; break;
+        case "ACTIVE":
+            if (player_trade_phase != "offer") {
+                player_trade_panel_offset = 900;
+                player_trade_scroll_row = 0;
+                player_trade_pet_cursor = player_trade_first_pet();
+            }
+            player_trade_phase = "offer";
+            break;
+        case "DECLINED": player_trade_phase = "ended"; player_trade_message = player_trade_other_username + " declined the trade."; break;
+        case "EXPIRED": player_trade_phase = "ended"; player_trade_message = "The trade request expired."; break;
+        case "CANCELLED": player_trade_phase = "ended"; player_trade_message = "The trade was cancelled."; break;
+        case "COMPLETED":
+            player_trade_phase = "complete";
+            if (player_trade_applied_id != player_trade_id) {
+                var _gave = catalog_pet_index_by_id(player_trade_own_offer);
+                var _received = catalog_pet_index_by_id(player_trade_other_offer);
+                var _can_apply = (_gave < 0 || pet_quantities[_gave] > 0) && (_gave >= 0 || _received >= 0);
+                if (_can_apply) {
+                    if (_gave >= 0) pet_quantities[_gave] -= 1;
+                    if (_received >= 0) pet_quantities[_received] += 1;
+                    player_trade_applied_id = player_trade_id;
+                    rebuild_owned_pet_ids();
+                    cleanup_lineups();
+                    save_economy();
+                    player_trade_message = _received >= 0 ? "You received " + string_replace(catalog.pets[_received].name, " (Placeholder)", "") + "!" : "Trade complete. You did not receive a Battlepet.";
+                }
+            }
+            break;
+    }
+};
+
 cleanup_lineups = function() {
     for (var _bot_slot = array_length(bot_lineup_ids) - 1; _bot_slot >= 0; _bot_slot--) {
         var _bot_index = catalog_pet_index_by_id(bot_lineup_ids[_bot_slot]);
@@ -236,6 +338,62 @@ cleanup_lineups = function() {
             if (_lineup_index < 0 || pet_quantities[_lineup_index] <= 0) array_delete(local_player_lineups[_lineup_player], _lineup_slot, 1);
         }
     }
+};
+
+load_account_progress = function() {
+    ini_open(account_save_file);
+    battle_coins = max(0, floor(ini_read_real("currency", "battle_coins", 0)));
+    saved_bot_players = clamp(floor(ini_read_real("bot_setup", "players", 2)), 2, 8);
+    saved_bot_team_size = clamp(floor(ini_read_real("bot_setup", "team_size", 1)), 1, 3);
+    saved_bot_difficulty = clamp(floor(ini_read_real("bot_setup", "difficulty", 0)), 0, 2);
+    saved_bot_speed = clamp(floor(ini_read_real("bot_setup", "speed", 0)), 0, 2);
+    saved_local_players = clamp(floor(ini_read_real("local_setup", "players", 2)), 2, 8);
+    saved_local_team_size = clamp(floor(ini_read_real("local_setup", "team_size", 1)), 1, 3);
+    starter_pet_claimed = ini_read_real("onboarding", "starter_pet_claimed", 0) == 1;
+    starter_coins_claimed = ini_read_real("onboarding", "starter_coins_claimed", 0) == 1;
+    starter_reward_id = ini_read_string("onboarding", "starter_reward_id", "");
+    for (var _account_pet = 0; _account_pet < array_length(catalog.pets); _account_pet++) {
+        pet_quantities[_account_pet] = max(0, floor(ini_read_real("inventory", catalog.pets[_account_pet].id, 0)));
+    }
+    ini_close();
+    setup_players = saved_bot_players;
+    setup_team_size = saved_bot_team_size;
+    setup_difficulty = saved_bot_difficulty;
+    setup_bot_speed = saved_bot_speed;
+    bot_lineup_ids = [];
+    local_player_lineups = [];
+    rebuild_owned_pet_ids();
+    cleanup_lineups();
+    economy_message = "";
+};
+
+open_starter_pack = function() {
+    if (offline_mode || starter_pet_claimed) return false;
+    starter_reward_id = starter_pet_ids[irandom(array_length(starter_pet_ids) - 1)];
+    var _starter_index = catalog_pet_index_by_id(starter_reward_id);
+    if (_starter_index < 0) return false;
+    pet_quantities[_starter_index] += 1;
+    starter_pet_claimed = true;
+    rebuild_owned_pet_ids();
+    ini_open(account_save_file);
+    ini_write_real("onboarding", "starter_pet_claimed", 1);
+    ini_write_string("onboarding", "starter_reward_id", starter_reward_id);
+    ini_write_real("inventory", starter_reward_id, pet_quantities[_starter_index]);
+    ini_close();
+    screen = "starter_pet";
+    return true;
+};
+
+collect_starter_coins = function() {
+    if (offline_mode || starter_coins_claimed) return false;
+    battle_coins += 20;
+    starter_coins_claimed = true;
+    ini_open(account_save_file);
+    ini_write_real("onboarding", "starter_coins_claimed", 1);
+    ini_write_real("currency", "battle_coins", battle_coins);
+    ini_close();
+    screen = "main";
+    return true;
 };
 
 trade_up_owned_count = function(_rarity) {
@@ -376,7 +534,7 @@ load_setup_for_mode = function(_mode) {
 
 save_setup_for_mode = function(_mode) {
     if (offline_mode) return;
-    ini_open("battlepets_save.ini");
+    ini_open(account_save_file);
     if (_mode == "bot") {
         saved_bot_players = setup_players;
         saved_bot_team_size = setup_team_size;

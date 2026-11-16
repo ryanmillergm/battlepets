@@ -52,7 +52,20 @@ var draw_pet_sprite_fit = function(_sprite, _left, _top, _width, _height, _alpha
     var _center_y = _top + _height * 0.5;
     var _draw_x = _center_x - (_bbox_left + _bbox_right) * 0.5 * _sprite_scale;
     var _draw_y = _center_y - (_bbox_top + _bbox_bottom) * 0.5 * _sprite_scale;
-    draw_sprite_ext(_sprite, 0, _draw_x, _draw_y, _sprite_scale, _sprite_scale, 0, c_white, _alpha);
+    var _frame_count = sprite_get_number(_sprite);
+    var _frame = (_frame_count > 1) ? (floor(current_time / 125) mod _frame_count) : 0;
+    draw_sprite_ext(_sprite, _frame, _draw_x, _draw_y, _sprite_scale, _sprite_scale, 0, c_white, _alpha);
+    if (_sprite == LuckyJackLevel2 || _sprite == LuckyJackLevel3 || _sprite == LuckyJackLevel4) {
+        var _clover_period = (_sprite == LuckyJackLevel4) ? 1000 : ((_sprite == LuckyJackLevel3) ? 2000 : 5000);
+        var _clover_cycle = (current_time mod _clover_period) / _clover_period;
+        if (_clover_cycle < 0.3) {
+            var _clover_progress = _clover_cycle / 0.3;
+            var _clover_x = lerp(_left - _width * 0.12, _left + _width * 1.12, _clover_progress);
+            var _clover_y = _top + _height * (0.48 - sin(_clover_progress * pi) * 0.16);
+            var _clover_scale = min(_width, _height) * 0.22 / 128;
+            draw_sprite_ext(LuckyJackFlyingClover, 0, _clover_x, _clover_y, _clover_scale, _clover_scale, _clover_progress * 360, c_white, _alpha);
+        }
+    }
 };
 
 var draw_pet_sprite_fit_bounds = function(_sprite, _left, _top, _width, _height, _alpha, _bbox_left, _bbox_top, _bbox_right, _bbox_bottom) {
@@ -74,7 +87,7 @@ if (string_pos("account_", screen) == 1) {
     draw_set_color(make_color_rgb(50, 62, 85));
     if (screen == "account_login") {
         draw_text_transformed(_gw * 0.5, 190, "LOG IN", 1.7, 1.7, 0);
-        var _login_labels = ["EMAIL", "PASSWORD"];
+        var _login_labels = ["EMAIL OR UNIQUE USERNAME", "PASSWORD"];
         var _login_values = [account_email, string_repeat("*", string_length(account_password))];
         for (var _login_draw = 0; _login_draw < 2; _login_draw++) {
             var _login_top = 285 + _login_draw * 85;
@@ -122,6 +135,72 @@ if (string_pos("account_", screen) == 1) {
         draw_set_color(make_color_rgb(95, 108, 132)); draw_text(_gw * 0.5, 660, "TAB changes field    |    ESC returns to login");
     }
     if (account_message != "" && account_message != "Connecting...") { draw_set_color(make_color_rgb(195, 55, 55)); draw_text(_gw * 0.5, 835, account_message); }
+    exit;
+}
+
+if (screen == "starter_pack") {
+    draw_clear(c_white);
+    draw_set_color(make_color_rgb(212, 160, 20));
+    draw_text_transformed(_gw * 0.5, 120, "WELCOME TO BATTLEPETS!", 2.1, 2.1, 0);
+    draw_set_color(make_color_rgb(38, 50, 72));
+    draw_text_transformed(_gw * 0.5, 205, "YOUR FREE STARTER BATTLEPET PACK", 1.45, 1.45, 0);
+    draw_set_color(make_color_rgb(242, 246, 252));
+    draw_roundrect(535, 275, 1065, 650, false);
+    draw_set_color(make_color_rgb(80, 175, 135));
+    draw_roundrect(610, 320, 990, 570, false);
+    draw_set_color(c_white);
+    draw_circle(_gw * 0.5, 420, 70, false);
+    draw_set_color(make_color_rgb(80, 175, 135));
+    draw_circle(_gw * 0.5, 435, 32, false);
+    draw_circle(_gw * 0.5 - 42, 385, 18, false);
+    draw_circle(_gw * 0.5 - 14, 365, 18, false);
+    draw_circle(_gw * 0.5 + 14, 365, 18, false);
+    draw_circle(_gw * 0.5 + 42, 385, 18, false);
+    draw_set_color(make_color_rgb(38, 50, 72));
+    draw_text(_gw * 0.5, 615, "Contains one starter: Rocko, Sid, or Goldy");
+    draw_set_color(make_color_rgb(70, 145, 220));
+    draw_roundrect(555, 700, 1045, 770, false);
+    draw_set_color(c_white);
+    draw_text_transformed(_gw * 0.5, 735, "OPEN PACK", 1.35, 1.35, 0);
+    exit;
+}
+
+if (screen == "starter_pet") {
+    draw_clear(c_white);
+    var _starter_pet = catalog_pet_by_id(starter_reward_id);
+    draw_set_color(make_color_rgb(212, 160, 20));
+    draw_text_transformed(_gw * 0.5, 130, "YOU GOT A STARTER BATTLEPET!", 2, 2, 0);
+    draw_set_color(make_color_rgb(238, 242, 248));
+    draw_roundrect(455, 235, 1145, 660, false);
+    draw_set_color(make_color_rgb(80, 175, 135));
+    draw_circle(_gw * 0.5, 415, 115, false);
+    draw_set_color(c_white);
+    draw_text_transformed(_gw * 0.5, 415, string_char_at(_starter_pet.name, 1), 5, 5, 0);
+    draw_set_color(make_color_rgb(38, 50, 72));
+    draw_text_transformed(_gw * 0.5, 570, _starter_pet.name, 2.2, 2.2, 0);
+    draw_text(_gw * 0.5, 620, string(_starter_pet.max_health) + " HEALTH  |  " + _starter_pet.basic.name + " - " + string(_starter_pet.basic.damage) + " DAMAGE");
+    draw_set_color(make_color_rgb(70, 145, 220));
+    draw_roundrect(555, 710, 1045, 780, false);
+    draw_set_color(c_white);
+    draw_text_transformed(_gw * 0.5, 745, "CONTINUE", 1.35, 1.35, 0);
+    exit;
+}
+
+if (screen == "starter_coins") {
+    draw_clear(c_white);
+    draw_set_color(make_color_rgb(212, 160, 20));
+    draw_text_transformed(_gw * 0.5, 150, "ONE MORE WELCOME GIFT!", 2.1, 2.1, 0);
+    draw_set_color(make_color_rgb(255, 232, 120));
+    draw_circle(_gw * 0.5, 410, 135, false);
+    draw_set_color(make_color_rgb(177, 122, 12));
+    draw_circle(_gw * 0.5, 410, 112, true);
+    draw_text_transformed(_gw * 0.5, 405, "20", 4.5, 4.5, 0);
+    draw_set_color(make_color_rgb(38, 50, 72));
+    draw_text_transformed(_gw * 0.5, 585, "BATTLE COINS", 1.8, 1.8, 0);
+    draw_set_color(make_color_rgb(80, 175, 135));
+    draw_roundrect(555, 700, 1045, 770, false);
+    draw_set_color(c_white);
+    draw_text_transformed(_gw * 0.5, 735, "COLLECT 20 COINS", 1.35, 1.35, 0);
     exit;
 }
 
@@ -399,10 +478,29 @@ if (screen == "mode") {
     draw_text_transformed(_gw * 0.15, 235, "COMING SOON", 1.15, 1.15, 0);
     draw_set_color(make_color_rgb(255, 210, 70));
     draw_text_transformed(_gw * 0.5, 170, "CHOOSE PLAY MODE", 2, 2, 0);
-    draw_set_color(make_color_rgb(75, 175, 255));
-    draw_text_transformed(_gw * 0.5, 330, "B  -  BOTS", 1.5, 1.5, 0);
-    draw_set_color(make_color_rgb(110, 235, 155));
-    draw_text_transformed(_gw * 0.5, 420, "L  -  LOCAL (TAKE TURNS)", 1.5, 1.5, 0);
+    var _mode_mouse_x = device_mouse_x_to_gui(0);
+    var _mode_mouse_y = device_mouse_y_to_gui(0);
+    var _bots_hovered = _mode_mouse_x >= 520 && _mode_mouse_x <= 1080 && _mode_mouse_y >= 270 && _mode_mouse_y <= 360;
+    var _local_hovered = _mode_mouse_x >= 520 && _mode_mouse_x <= 1080 && _mode_mouse_y >= 380 && _mode_mouse_y <= 470;
+    var _online_hovered = _mode_mouse_x >= 520 && _mode_mouse_x <= 1080 && _mode_mouse_y >= 490 && _mode_mouse_y <= 580;
+
+    draw_set_color(make_color_rgb(32, 64, 112)); draw_roundrect(528, 278, 1088, 368, false);
+    draw_set_color(_bots_hovered ? make_color_rgb(72, 150, 230) : make_color_rgb(50, 112, 190)); draw_roundrect(520, 270, 1080, 360, false);
+    draw_set_color(make_color_rgb(105, 190, 255)); draw_rectangle(520, 270, 1080, 282, false);
+    draw_set_color(c_white); draw_text_transformed(_gw * 0.5, 307, "BOTS", 1.65, 1.65, 0);
+    draw_set_color(make_color_rgb(205, 232, 255)); draw_text_transformed(_gw * 0.5, 340, "Battle computer opponents", 0.9, 0.9, 0);
+
+    draw_set_color(make_color_rgb(20, 70, 48)); draw_roundrect(528, 388, 1088, 478, false);
+    draw_set_color(_local_hovered ? make_color_rgb(45, 145, 88) : make_color_rgb(30, 112, 68)); draw_roundrect(520, 380, 1080, 470, false);
+    draw_set_color(make_color_rgb(70, 175, 105)); draw_rectangle(520, 380, 1080, 392, false);
+    draw_set_color(c_white); draw_text_transformed(_gw * 0.5, 417, "LOCAL", 1.65, 1.65, 0);
+    draw_set_color(make_color_rgb(195, 235, 208)); draw_text_transformed(_gw * 0.5, 450, "Take turns on one computer", 0.9, 0.9, 0);
+
+    draw_set_color(make_color_rgb(120, 60, 20)); draw_roundrect(528, 498, 1088, 588, false);
+    draw_set_color(_online_hovered ? make_color_rgb(235, 130, 45) : make_color_rgb(205, 96, 28)); draw_roundrect(520, 490, 1080, 580, false);
+    draw_set_color(make_color_rgb(255, 170, 75)); draw_rectangle(520, 490, 1080, 502, false);
+    draw_set_color(c_white); draw_text_transformed(_gw * 0.5, 527, "ONLINE", 1.65, 1.65, 0);
+    draw_set_color(make_color_rgb(255, 225, 195)); draw_text_transformed(_gw * 0.5, 560, "Coming in M3", 0.9, 0.9, 0);
     var _trading_logo_x = _gw * 0.775;
     var _trading_logo_y = 170;
     var _trading_logo_scale = 2.1;
@@ -421,10 +519,8 @@ if (screen == "mode") {
     draw_text_transformed(_gw * 0.85, 170, "TRADING", 1.65, 1.65, 0);
     draw_set_color(make_color_rgb(55, 125, 85));
     draw_text_ext_transformed(_gw * 0.85, 235, "Trade Battlepets with other players", 20, 360, 1.05, 1.05, 0);
-    draw_set_color(make_color_rgb(95, 108, 132));
-    draw_text_transformed(_gw * 0.5, 510, "ONLINE  -  COMING IN M3", 1.25, 1.25, 0);
     draw_set_color(make_color_rgb(13, 20, 38));
-    draw_text(_gw * 0.5, 650, "ESC - Back");
+    draw_text(_gw * 0.5, 660, "B / L / O or left-click a mode    |    ESC - Back");
     if (economy_message != "") { draw_set_color(make_color_rgb(195, 55, 55)); draw_text(_gw * 0.5, 735, economy_message); }
     exit;
 }
@@ -449,10 +545,6 @@ if (screen == "trading") {
         draw_text_transformed(_trading_x + 265, 370, _trading_names[_trading_index], 1.65, 1.65, 0);
         draw_set_color(make_color_rgb(215, 240, 225));
         draw_text_ext(_trading_x + 265, 455, _trading_descriptions[_trading_index], 20, 440);
-        if (_trading_index == 1) {
-            draw_set_color(make_color_rgb(145, 220, 175));
-            draw_text(_trading_x + 265, 545, "COMING IN M4");
-        }
     }
 
     if (economy_message != "") {
@@ -461,6 +553,95 @@ if (screen == "trading") {
     }
     draw_set_color(make_color_rgb(195, 235, 210));
     draw_text(_gw * 0.5, 790, "LEFT / RIGHT + ENTER, or left-click an option    |    ESC - Back to Play");
+    exit;
+}
+
+if (screen == "player_trade") {
+    draw_clear(make_color_rgb(7, 48, 32));
+    draw_set_halign(fa_center);
+    draw_set_color(make_color_rgb(140, 245, 180));
+    draw_text_transformed(_gw * 0.5, 85, "PLAYER TRADING", 2.1, 2.1, 0);
+    draw_set_color(make_color_rgb(205, 245, 220));
+
+    if (player_trade_phase == "find") {
+        draw_text_transformed(_gw * 0.5, 190, "Enter the player's unique username", 1.25, 1.25, 0);
+        draw_set_color(make_color_rgb(28, 100, 68)); draw_roundrect(390, 285, 1210, 370, false);
+        draw_set_color(c_white); draw_text_transformed(_gw * 0.5, 327, player_trade_username == "" ? "USERNAME" : player_trade_username, 1.3, 1.3, 0);
+        draw_set_color(make_color_rgb(45, 155, 95)); draw_roundrect(560, 440, 1040, 505, false);
+        draw_set_color(c_white); draw_text(_gw * 0.5, 472, account_busy ? "CHECKING..." : "SEND TRADE REQUEST");
+    } else if (player_trade_phase == "waiting") {
+        draw_text_transformed(_gw * 0.5, 270, "Waiting for " + player_trade_other_username + " to respond...", 1.35, 1.35, 0);
+        draw_set_color(make_color_rgb(45, 155, 95)); draw_text_transformed(_gw * 0.5, 390, string(player_trade_seconds), 3.0, 3.0, 0);
+        draw_set_color(make_color_rgb(190, 230, 205)); draw_text(_gw * 0.5, 470, "The request closes after 30 seconds.");
+    } else if (player_trade_phase == "incoming") {
+        draw_text_transformed(_gw * 0.5, 270, player_trade_other_username + " wants to trade with you", 1.4, 1.4, 0);
+        draw_set_color(make_color_rgb(45, 155, 95)); draw_text_transformed(_gw * 0.5, 390, string(player_trade_seconds), 3.0, 3.0, 0);
+        draw_set_color(make_color_rgb(50, 165, 100)); draw_roundrect(390, 520, 770, 590, false); draw_set_color(c_white); draw_text(580, 555, "ACCEPT");
+        draw_set_color(make_color_rgb(180, 75, 75)); draw_roundrect(830, 520, 1210, 590, false); draw_set_color(c_white); draw_text(1020, 555, "DECLINE");
+    } else if (player_trade_phase == "offer") {
+        var _slide_y = player_trade_panel_offset;
+        draw_set_color(make_color_rgb(14, 76, 50)); draw_roundrect(20, 125 + _slide_y, 1580, 875 + _slide_y, false);
+        draw_set_color(make_color_rgb(205, 245, 220)); draw_text(_gw * 0.5, 155 + _slide_y, "Trading with " + player_trade_other_username + "    |    Scroll through your pets and click one to offer");
+
+        var _trade_pet_list = [];
+        for (var _trade_list_index = 0; _trade_list_index < array_length(catalog.pets); _trade_list_index++) {
+            var _trade_list_pet = catalog.pets[_trade_list_index];
+            if (pet_quantities[_trade_list_index] > 0 && !_trade_list_pet.owner_only && _trade_list_pet.rarity < 4) array_push(_trade_pet_list, _trade_list_index);
+        }
+        for (var _trade_card = 0; _trade_card < 4; _trade_card++) {
+            var _trade_list_position = player_trade_scroll_row * 4 + _trade_card;
+            if (_trade_list_position >= array_length(_trade_pet_list)) continue;
+            var _trade_pet_index = _trade_pet_list[_trade_list_position];
+            var _trade_pet = catalog.pets[_trade_pet_index];
+            var _trade_card_x = 45 + _trade_card * 300;
+            var _trade_selected = _trade_pet_index == player_trade_pet_cursor;
+            var _trade_offered = _trade_pet.id == player_trade_own_offer;
+            draw_set_color(_trade_offered ? make_color_rgb(65, 195, 115) : (_trade_selected ? make_color_rgb(45, 145, 90) : make_color_rgb(24, 98, 65)));
+            draw_roundrect(_trade_card_x, 225 + _slide_y, _trade_card_x + 270, 595 + _slide_y, false);
+            draw_set_color(make_color_rgb(235, 250, 240)); draw_roundrect(_trade_card_x + 30, 250 + _slide_y, _trade_card_x + 240, 445 + _slide_y, false);
+            draw_pet_sprite_fit(_trade_pet.sprite, _trade_card_x + 42, 262 + _slide_y, 186, 170, 1);
+            draw_set_color(c_white); draw_text_transformed(_trade_card_x + 135, 485 + _slide_y, string_replace(_trade_pet.name, " (Placeholder)", ""), 1.05, 1.05, 0);
+            draw_set_color(make_color_rgb(190, 240, 205)); draw_text(_trade_card_x + 135, 530 + _slide_y, "OWNED: " + string(pet_quantities[_trade_pet_index]));
+            if (_trade_offered) { draw_set_color(c_white); draw_text(_trade_card_x + 135, 570 + _slide_y, "YOUR OFFER"); }
+        }
+        draw_set_color(make_color_rgb(160, 225, 180)); draw_text(630, 630 + _slide_y, "Mouse wheel: scroll pets    |    Left / Right: choose    |    Enter: offer");
+
+        draw_set_color(make_color_rgb(22, 92, 62)); draw_roundrect(1240, 225 + _slide_y, 1555, 595 + _slide_y, false);
+        draw_set_color(make_color_rgb(175, 235, 195)); draw_text_transformed(1397, 260 + _slide_y, string_upper(player_trade_other_username) + "'S OFFER", 1.0, 1.0, 0);
+        var _other_trade_index = catalog_pet_index_by_id(player_trade_other_offer);
+        if (_other_trade_index >= 0) {
+            var _other_trade_pet = catalog.pets[_other_trade_index];
+            draw_set_color(make_color_rgb(235, 250, 240)); draw_roundrect(1285, 290 + _slide_y, 1510, 480 + _slide_y, false);
+            draw_pet_sprite_fit(_other_trade_pet.sprite, 1300, 300 + _slide_y, 195, 165, 1);
+            draw_set_color(c_white); draw_text_transformed(1397, 520 + _slide_y, string_replace(_other_trade_pet.name, " (Placeholder)", ""), 1.05, 1.05, 0);
+        } else { draw_set_color(make_color_rgb(175, 215, 190)); draw_text(1397, 400 + _slide_y, "Waiting..."); }
+        draw_set_color(player_trade_other_ready ? make_color_rgb(130, 255, 165) : make_color_rgb(160, 205, 175)); draw_text(1397, 565 + _slide_y, player_trade_other_ready ? "READY" : "NOT READY");
+
+        draw_set_color((player_trade_own_offer == "" && player_trade_other_offer == "") ? make_color_rgb(75, 115, 92) : make_color_rgb(55, 190, 105)); draw_roundrect(580, 760 + _slide_y, 1020, 830 + _slide_y, false);
+        draw_set_color(c_white); draw_text(_gw * 0.5, 795 + _slide_y, player_trade_own_ready ? "WAITING FOR OTHER PLAYER..." : "TRADE");
+    } else {
+        draw_set_color(player_trade_phase == "complete" ? make_color_rgb(35, 150, 90) : make_color_rgb(175, 75, 75));
+        draw_text_transformed(_gw * 0.5, player_trade_phase == "complete" ? 130 : 340, player_trade_phase == "complete" ? "TRADE COMPLETE!" : "TRADE ENDED", 2.1, 2.1, 0);
+        if (player_trade_phase == "complete") {
+            draw_set_color(c_white); draw_roundrect(520, 200, 1080, 690, false);
+            var _trade_result_index = catalog_pet_index_by_id(player_trade_other_offer);
+            if (_trade_result_index >= 0) {
+                var _trade_result_pet = catalog.pets[_trade_result_index];
+                draw_pet_sprite_fit(_trade_result_pet.sprite, 650, 260, 300, 250, 1);
+                draw_set_color(make_color_rgb(25, 115, 72)); draw_text_transformed(_gw * 0.5, 555, "YOU GOT", 1.2, 1.2, 0);
+                draw_set_color(make_color_rgb(35, 55, 48)); draw_text_transformed(_gw * 0.5, 615, string_replace(_trade_result_pet.name, " (Placeholder)", ""), 1.65, 1.65, 0);
+            } else {
+                draw_set_color(make_color_rgb(90, 110, 100)); draw_text_transformed(_gw * 0.5, 420, "NO BATTLEPET RECEIVED", 1.45, 1.45, 0);
+                draw_text(_gw * 0.5, 500, "You agreed to give your pet without receiving one.");
+            }
+            draw_set_color(make_color_rgb(205, 245, 220)); draw_text(_gw * 0.5, 735, "Click or press Enter to continue");
+        } else {
+            draw_set_color(make_color_rgb(205, 245, 220)); draw_text_transformed(_gw * 0.5, 440, player_trade_message, 1.25, 1.25, 0);
+            draw_text(_gw * 0.5, 550, "Click or press Enter to return");
+        }
+    }
+    if (player_trade_message != "" && player_trade_phase != "complete" && player_trade_phase != "ended") { draw_set_color(make_color_rgb(180, 70, 70)); draw_text(_gw * 0.5, 700, player_trade_message); }
+    draw_set_color(make_color_rgb(175, 225, 195)); draw_text(_gw * 0.5, 865, "ESC - Cancel and return to Trading");
     exit;
 }
 
@@ -592,7 +773,7 @@ if (screen == "setup") {
             draw_pet_sprite_fit(Sprite9, _team_card_x + 215, 365, 140, 120, 1);
         } else {
             draw_pet_sprite_fit(GhostAxle, _team_card_x + 25, 370, 105, 110, 1);
-            draw_pet_sprite_fit(BPPorchaandMercadies, _team_card_x + 147, 370, 105, 110, 1);
+            draw_pet_sprite_fit(BPPorchaandMercadies_2, _team_card_x + 147, 370, 105, 110, 1);
             draw_pet_sprite_fit(Bailly, _team_card_x + 270, 370, 105, 110, 1);
         }
     }
@@ -681,7 +862,7 @@ if (screen == "collection") {
             var _collection_health_text = "HEALTH  " + string(_collection_pet.max_health);
             var _collection_basic_text = "BASIC   " + _collection_pet.basic.name + "  " + string(_collection_pet.basic.damage);
             var _collection_super_damage = _collection_pet.id == "bailly" ? "SLEEP; RESTS 3 ROUNDS" : (_collection_pet.super.per_target_pet ? string(_collection_pet.super.damage) + " x opposing pets" : string(_collection_pet.super.damage));
-            var _collection_super_text = "SUPER   " + _collection_pet.super.name + "  " + _collection_super_damage + (_collection_pet.id == "ghost_axle" ? " + 70% PHASE" : "") + (_collection_pet.super.stun > 0 ? " + STUN" : "") + (_collection_pet.id == "luna" ? " + EXTRA TURN" : "");
+            var _collection_super_text = "SUPER   " + _collection_pet.super.name + "  " + _collection_super_damage + (_collection_pet.id == "rocko" ? " + ACTIVE 25 COUNTER" : "") + (_collection_pet.id == "ghost_axle" ? " + 70% PHASE" : "") + (_collection_pet.super.stun > 0 ? " + STUN" : "") + (_collection_pet.id == "luna" ? " + EXTRA TURN" : "");
             var _collection_tags_text = "TAGS    " + string(_collection_pet.tags);
             var _collection_health_scale = fit_text_scale(_collection_health_text, _collection_text_width, 1);
             var _collection_basic_scale = fit_text_scale(_collection_basic_text, _collection_text_width, 1);
@@ -1008,7 +1189,7 @@ if (screen == "battle") {
             }
 
             var _short_pet_name = string_replace(_pet.definition.name, " (Placeholder)", "");
-            var _status = (_pet.shield > 0 ? "Shield " : "") + (_pet.stun_turns > 0 ? "Stunned" : "");
+            var _status = (_pet.shield > 0 ? "Shield " : "") + (_pet.stun_turns > 0 ? "Stunned " : "") + (_pet.tail_spike_active ? "Tail Spike" : "");
             if (_compact_cards) {
                 if (_pet.definition.sprite != -1) draw_pet_sprite_fit(_pet.definition.sprite, _cx + 5, _cy + 5, 47, 54, _pet.health > 0 ? 1 : 0.35);
                 draw_set_halign(fa_left);
@@ -1022,7 +1203,7 @@ if (screen == "battle") {
                 draw_text_transformed(_cx + 57, _cy + 27, _compact_basic_text, _compact_basic_scale, _compact_basic_scale, 0);
                 draw_set_color(_pet.super_used ? make_color_rgb(125, 130, 145) : make_color_rgb(255, 220, 105));
                 var _compact_super_damage = _pet.definition.id == "bailly" ? "SLEEP; REST 3" : (_pet.definition.super.per_target_pet ? string(_pet.definition.super.damage) + "x PETS" : string(_pet.definition.super.damage + _pet.attack_bonus));
-                var _compact_super_text = "2 " + _pet.definition.super.name + "  " + _compact_super_damage + (_pet.definition.super.stun > 0 ? " +STUN" : "") + (_pet.definition.id == "luna" ? " +TURN" : "");
+                var _compact_super_text = "2 " + _pet.definition.super.name + "  " + _compact_super_damage + (_pet.definition.id == "rocko" ? " +25 COUNTER" : "") + (_pet.definition.super.stun > 0 ? " +STUN" : "") + (_pet.definition.id == "luna" ? " +TURN" : "");
                 var _compact_super_scale = fit_text_scale(_compact_super_text, _compact_text_width, 0.76);
                 draw_text_transformed(_cx + 57, _cy + 46, _compact_super_text, _compact_super_scale, _compact_super_scale, 0);
                 if (_pet.ghostability_active) { draw_set_color(make_color_rgb(205, 240, 255)); draw_text_transformed(_cx + 57, _cy + 62, "PHASING ACTIVE", 0.62, 0.62, 0); }
@@ -1056,7 +1237,7 @@ if (screen == "battle") {
                 draw_text_transformed(_cx + _card_width * 0.5, _cy + 105, _tall_basic_text, _tall_basic_scale, _tall_basic_scale, 0);
                 draw_set_color(_pet.super_used ? make_color_rgb(125, 130, 145) : make_color_rgb(255, 220, 105));
                 var _tall_super_damage = _pet.definition.id == "bailly" ? "SLEEP; RESTS 3 ROUNDS" : (_pet.definition.super.per_target_pet ? string(_pet.definition.super.damage) + " x PETS" : string(_pet.definition.super.damage + _pet.attack_bonus));
-                var _tall_super_text = "2 " + _pet.definition.super.name + "  " + _tall_super_damage + (_pet.definition.super.stun > 0 ? " + STUN" : "") + (_pet.definition.id == "luna" ? " + EXTRA TURN" : "");
+                var _tall_super_text = "2 " + _pet.definition.super.name + "  " + _tall_super_damage + (_pet.definition.id == "rocko" ? " + 25 DAMAGE COUNTER" : "") + (_pet.definition.super.stun > 0 ? " + STUN" : "") + (_pet.definition.id == "luna" ? " + EXTRA TURN" : "");
                 var _tall_super_scale = fit_text_scale(_tall_super_text, _card_width - 14, 1);
                 draw_text_transformed(_cx + _card_width * 0.5, _cy + 130, _tall_super_text, _tall_super_scale, _tall_super_scale, 0);
                 if (_pet.ghostability_active) { draw_set_color(make_color_rgb(205, 240, 255)); draw_text_transformed(_cx + _card_width * 0.5, _cy + 146, "PHASING ACTIVE - 70% AVOID", 0.65, 0.65, 0); }
@@ -1089,7 +1270,7 @@ if (screen == "battle") {
                 if (_selected_pet.definition.super.per_target_pet && selected_target >= 0) {
                     _selected_super_damage *= bp_player_living_pet_count(match.players[selected_target div _team_size]);
                 }
-                _selection_text = _selected_pet.definition.id == "bailly" ? "Pretty Princess - target sleeps until revived; Bailly rests 3 rounds but can be attacked" : (_selected_pet.definition.super.name + " - " + string(_selected_super_damage + _selected_pet.attack_bonus) + " damage" + (_selected_pet.definition.id == "ghost_axle" ? " + activates 70% hostile-damage phasing" : "") + (_selected_pet.definition.super.per_target_pet ? " (40 x living opposing pets)" : "") + (_selected_pet.definition.super.stun > 0 ? " + stun next turn" : "") + (_selected_pet.definition.id == "luna" ? " + extra turn" : ""));
+                _selection_text = _selected_pet.definition.id == "bailly" ? "Pretty Princess - target sleeps until revived; Bailly rests 3 rounds but can be attacked" : (_selected_pet.definition.super.name + " - " + string(_selected_super_damage + _selected_pet.attack_bonus) + " damage" + (_selected_pet.definition.id == "rocko" ? " + activates 25 damage counterattack" : "") + (_selected_pet.definition.id == "ghost_axle" ? " + activates 70% hostile-damage phasing" : "") + (_selected_pet.definition.super.per_target_pet ? " (40 x living opposing pets)" : "") + (_selected_pet.definition.super.stun > 0 ? " + stun next turn" : "") + (_selected_pet.definition.id == "luna" ? " + extra turn" : ""));
             } else {
                 _selection_text = _selected_pet.definition.basic.name + " - " + string(_selected_pet.definition.basic.damage + _selected_pet.attack_bonus) + " damage";
             }
@@ -1167,11 +1348,12 @@ if (screen == "battle") {
         draw_text(_gw * 0.5, 335, "Health: " + string(_detail_pet.health) + "/" + string(_detail_pet.definition.max_health) + "    Tags: " + string(_detail_pet.definition.tags));
         draw_text_transformed(_gw * 0.5, 395, "BASIC - " + _detail_pet.definition.basic.name + " - " + string(_detail_pet.definition.basic.damage + _detail_pet.attack_bonus) + " damage", 1.35, 1.35, 0);
         var _detail_super_damage = _detail_pet.definition.id == "bailly" ? "SLEEP; BAILLY RESTS 3 ROUNDS (TARGETABLE)" : (_detail_pet.definition.super.per_target_pet ? string(_detail_pet.definition.super.damage) + " x TARGET'S LIVING PETS" : string(_detail_pet.definition.super.damage + _detail_pet.attack_bonus) + " damage");
-        var _detail_super_effect = _detail_pet.definition.id == "ghost_axle" ? " + ACTIVATES 70% PHASING" : "";
+        var _detail_super_effect = _detail_pet.definition.id == "rocko" ? " + ACTIVATES 25 DAMAGE COUNTER" : (_detail_pet.definition.id == "ghost_axle" ? " + ACTIVATES 70% PHASING" : "");
         var _detail_super_text = "SUPER - " + _detail_pet.definition.super.name + " - " + _detail_super_damage + _detail_super_effect + (_detail_pet.definition.super.stun > 0 ? " + STUN NEXT TURN" : "") + (_detail_pet.definition.id == "luna" ? " + EXTRA TURN" : "") + (_detail_pet.super_used ? " (USED)" : " (ONCE PER MATCH)");
         var _detail_super_scale = fit_text_scale(_detail_super_text, 650, 1.35);
         draw_text_transformed(_gw * 0.5, 450, _detail_super_text, _detail_super_scale, _detail_super_scale, 0);
         if (_detail_pet.ghostability_active) { draw_set_color(make_color_rgb(205, 240, 255)); draw_text(_gw * 0.5, 485, "PHASING ACTIVE: 70% chance hostile damage does nothing"); }
+        if (_detail_pet.tail_spike_active) { draw_set_color(make_color_rgb(235, 150, 175)); draw_text(_gw * 0.5, 485, "TAIL SPIKE ACTIVE: attackers take 25 damage"); }
         draw_set_color(make_color_rgb(180, 235, 205));
         draw_text_ext(_gw * 0.5, 515, "ABILITY: " + _detail_pet.definition.ability, 18, 620);
         draw_set_color(make_color_rgb(225, 205, 240));
