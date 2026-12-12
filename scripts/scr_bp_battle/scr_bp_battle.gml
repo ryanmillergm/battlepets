@@ -6,10 +6,37 @@ function bp_pet_state_create(_definition) {
         shield: 0,
         stun_turns: 0,
         attack_bonus: 0,
+        lucky_level: 1,
+        lucky_level_seconds: 0,
+        lucky_level_start_round: 1,
+        luck_boost: _definition.id == "lucky_jack" ? 5 : 0,
         damage_avoided: false,
         ghostability_active: false,
         tail_spike_active: false
     };
+}
+
+function bp_pet_state_sprite(_pet) {
+    if (_pet.definition.id == "lucky_jack") return _pet.definition.level_sprites[clamp(_pet.lucky_level - 1, 0, 4)];
+    return _pet.definition.sprite;
+}
+
+function bp_lucky_required_seconds(_pet) {
+    if (_pet.definition.id != "lucky_jack" || _pet.lucky_level >= 5) return 0;
+    return [60, 120, 180, 240][_pet.lucky_level - 1];
+}
+
+function bp_lucky_can_level_up(_pet, _round) {
+    return _pet.definition.id == "lucky_jack" && _pet.lucky_level < 5 && _pet.lucky_level_seconds >= bp_lucky_required_seconds(_pet) && _round > _pet.lucky_level_start_round;
+}
+
+function bp_lucky_level_up(_pet, _round) {
+    if (!bp_lucky_can_level_up(_pet, _round)) return false;
+    _pet.lucky_level += 1;
+    _pet.lucky_level_seconds = 0;
+    _pet.lucky_level_start_round = _round;
+    _pet.luck_boost = [5, 10, 25, 50, 50][_pet.lucky_level - 1];
+    return true;
 }
 
 function bp_shuffle(_values) {

@@ -1,8 +1,12 @@
 # Progress
 
-- [x] Added a five-level visual progression structure for Lucky Jack. Level 1 is the original coin-flipping design; Level 2 adds a bright green collar, a clover-stamped coin, and a four-leaf clover that flies across him every five seconds. Level 3 adds a gold-outlined three-leaf-clover collar tag, an emerald coin rim, and speeds the flying four-leaf clover up to every two seconds. Level 4 changes the tag to four leaves, replaces the coin with a flipping gold three-leaf clover, rests a four-leaf clover on his head, and flies a four-leaf clover across every second. Level 5 is reserved for a future design.
+## Lucky Jack
 
-- [x] Added Lucky Jack, an animated green-eyed Jack variant whose left front paw continuously flips a gold coin. Lucky Jack currently uses Jack's Epic rarity, health, and attacks until custom gameplay stats are chosen.
+- [x] Inventory and collection always show Version 1. Each Lucky Jack starts every battle at Level 1 and tracks its own time in battle. No levels or timers are stored on the account.
+- [x] Select Lucky Jack and click the gold-bordered **Luck Up** button beside the health bar or press `U`. Each upgrade requires 1, 2, 3, then 4 additional minutes respectively, plus a new round since placement or the last upgrade. It costs no turn. Bots upgrade automatically.
+- [x] Levels 1–5 store Luck boosts of 5%, 10%, 25%, 50%, and 50%. Luck does not affect gameplay yet. Lucky Jack currently shares Jack's Epic rarity, health, and attacks.
+- [x] Levels 1–4 use six frames and a subtle bob. Level 1 flips a gold coin. Level 2 adds a green collar and a clover-stamped coin. Level 3 adds a three-leaf tag and an emerald coin rim. Flying clovers vary their path every five seconds at Level 2 and every two seconds at Level 3.
+- [x] Level 4 flips a Lucky Coin and wears a gold-outlined four-leaf tag matching the clover on his head. Level 5 rocks through eight frames with a five-leaf tag, ground clovers, and a four-leaf clover flipping above the gold word "Luck" in his paw.
 
 ## Axle roster update
 

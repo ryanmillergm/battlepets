@@ -153,6 +153,29 @@ function bp_run_self_tests(_catalog) {
     var _ai_choice = bp_ai_choose_action(_ai_match, _ai_player);
     _passed = bp_test_check(_ai_choice.target_player == _high_player, "bot prioritizes highest-health untouched player") && _passed;
 
+    var _lucky_definition = _catalog.pets[9];
+    var _lucky_state = bp_pet_state_create(_lucky_definition);
+    var _lucky_sprites = [LuckyJack, LuckyJackLevel2, LuckyJackLevel3, LuckyJackLevel4, LuckyJackLevel5];
+    var _lucky_boosts = [5, 10, 25, 50, 50];
+    var _lucky_waits = [60, 120, 180, 240];
+    _passed = bp_test_check(_lucky_state.lucky_level == 1 && _lucky_state.luck_boost == 5 && bp_pet_state_sprite(_lucky_state) == LuckyJack, "Lucky Jack enters battle at Level 1") && _passed;
+    for (var _step = 0; _step < array_length(_lucky_waits); _step++) {
+        var _start_round = _step + 1;
+        var _label = "Lucky Jack Level " + string(_step + 2);
+        _passed = bp_test_check(bp_lucky_required_seconds(_lucky_state) == _lucky_waits[_step], _label + " wait time") && _passed;
+        _lucky_state.lucky_level_seconds = _lucky_waits[_step] - 1;
+        _passed = bp_test_check(!bp_lucky_level_up(_lucky_state, _start_round + 1), _label + " cannot unlock early") && _passed;
+        _lucky_state.lucky_level_seconds = _lucky_waits[_step];
+        _passed = bp_test_check(!bp_lucky_level_up(_lucky_state, _start_round), _label + " requires a new round") && _passed;
+        _passed = bp_test_check(bp_lucky_level_up(_lucky_state, _start_round + 1) && _lucky_state.lucky_level == _step + 2, _label + " unlocks on time") && _passed;
+        _passed = bp_test_check(_lucky_state.lucky_level_seconds == 0 && _lucky_state.lucky_level_start_round == _start_round + 1, _label + " resets both gates") && _passed;
+        _passed = bp_test_check(_lucky_state.luck_boost == _lucky_boosts[_step + 1] && bp_pet_state_sprite(_lucky_state) == _lucky_sprites[_step + 1], _label + " boost and sprite") && _passed;
+    }
+    _lucky_state.lucky_level_seconds = 999;
+    _passed = bp_test_check(!bp_lucky_level_up(_lucky_state, 6) && bp_lucky_required_seconds(_lucky_state) == 0 && _lucky_state.lucky_level == 5, "Lucky Jack cannot Luck Up beyond Level 5") && _passed;
+    var _fresh_lucky = bp_pet_state_create(_lucky_definition);
+    _passed = bp_test_check(_lucky_definition.sprite == LuckyJack && _fresh_lucky.lucky_level == 1 && _fresh_lucky.lucky_level_seconds == 0 && bp_pet_state_sprite(_fresh_lucky) == LuckyJack, "Luck Up leaves Inventory and new battles at Level 1") && _passed;
+
     show_debug_message(_passed ? "BATTLEPETS SELF-TESTS PASSED" : "BATTLEPETS SELF-TESTS FAILED");
     return _passed;
 }

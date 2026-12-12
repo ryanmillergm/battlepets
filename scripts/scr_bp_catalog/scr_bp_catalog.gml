@@ -6,9 +6,7 @@ function bp_pet_definition(_id, _name, _rarity, _health, _basic_name, _basic_dam
         max_health: _health,
         tags: _tags,
         sprite: _sprite,
-        current_level: 1,
-        max_level: _id == "lucky_jack" ? 5 : 1,
-        level_sprites: _id == "lucky_jack" ? [LuckyJack, LuckyJackLevel2, LuckyJackLevel3, LuckyJackLevel4, -1] : [_sprite],
+        level_sprites: _id == "lucky_jack" ? [LuckyJack, LuckyJackLevel2, LuckyJackLevel3, LuckyJackLevel4, LuckyJackLevel5] : [_sprite],
         basic: { name: _basic_name, damage: _basic_damage, unblockable: _unblockable, stun: 0, per_target_pet: false },
         super: {
             name: _super_name,

@@ -52,18 +52,33 @@ var draw_pet_sprite_fit = function(_sprite, _left, _top, _width, _height, _alpha
     var _center_y = _top + _height * 0.5;
     var _draw_x = _center_x - (_bbox_left + _bbox_right) * 0.5 * _sprite_scale;
     var _draw_y = _center_y - (_bbox_top + _bbox_bottom) * 0.5 * _sprite_scale;
+    var _animation_ms = get_timer() div 1000;
     var _frame_count = sprite_get_number(_sprite);
-    var _frame = (_frame_count > 1) ? (floor(current_time / 125) mod _frame_count) : 0;
+    var _is_lucky_jack = _sprite == LuckyJack || _sprite == LuckyJackLevel2 || _sprite == LuckyJackLevel3 || _sprite == LuckyJackLevel4 || _sprite == LuckyJackLevel5;
+    var _frame_duration = _is_lucky_jack ? 185 : 125;
+    var _frame = (_frame_count > 1) ? ((_animation_ms div _frame_duration) mod _frame_count) : 0;
+    if (_is_lucky_jack) _draw_y += sin(_animation_ms / 240) * max(1, _sprite_scale * 2.5);
     draw_sprite_ext(_sprite, _frame, _draw_x, _draw_y, _sprite_scale, _sprite_scale, 0, c_white, _alpha);
-    if (_sprite == LuckyJackLevel2 || _sprite == LuckyJackLevel3 || _sprite == LuckyJackLevel4) {
-        var _clover_period = (_sprite == LuckyJackLevel4) ? 1000 : ((_sprite == LuckyJackLevel3) ? 2000 : 5000);
-        var _clover_cycle = (current_time mod _clover_period) / _clover_period;
-        if (_clover_cycle < 0.3) {
-            var _clover_progress = _clover_cycle / 0.3;
-            var _clover_x = lerp(_left - _width * 0.12, _left + _width * 1.12, _clover_progress);
-            var _clover_y = _top + _height * (0.48 - sin(_clover_progress * pi) * 0.16);
-            var _clover_scale = min(_width, _height) * 0.22 / 128;
-            draw_sprite_ext(LuckyJackFlyingClover, 0, _clover_x, _clover_y, _clover_scale, _clover_scale, _clover_progress * 360, c_white, _alpha);
+    if (_sprite == LuckyJackLevel2 || _sprite == LuckyJackLevel3) {
+        var _clover_period = (_sprite == LuckyJackLevel3) ? 2000 : 5000;
+        var _clover_cycle = (_animation_ms mod _clover_period) / _clover_period;
+        var _clover_visible_part = 0.7;
+        if (_clover_cycle < _clover_visible_part) {
+            var _clover_progress = _clover_cycle / _clover_visible_part;
+            var _clover_pass = _animation_ms div _clover_period;
+            var _clover_seed = _clover_pass + (_sprite == LuckyJackLevel3 ? 17 : 3);
+            var _clover_reverse = (_clover_pass mod 2) == 1;
+            var _clover_start_x = _clover_reverse ? _left + _width * 1.12 : _left - _width * 0.12;
+            var _clover_end_x = _clover_reverse ? _left - _width * 0.12 : _left + _width * 1.12;
+            var _clover_base = 0.38 + frac(abs(sin(_clover_seed * 2.17))) * 0.3;
+            var _clover_arc = 0.08 + frac(abs(sin(_clover_seed * 4.31))) * 0.16;
+            var _clover_x = lerp(_clover_start_x, _clover_end_x, _clover_progress);
+            var _clover_y = _top + _height * (_clover_base - sin(_clover_progress * pi) * _clover_arc);
+            var _clover_size = 0.18 + frac(abs(sin(_clover_seed * 6.13))) * 0.09;
+            var _clover_scale = min(_width, _height) * _clover_size / 128;
+            var _clover_turns = 0.65 + frac(abs(sin(_clover_seed * 8.71))) * 1.35;
+            var _clover_rotation = (_clover_reverse ? -1 : 1) * _clover_progress * 360 * _clover_turns;
+            draw_sprite_ext(LuckyJackFlyingClover, 0, _clover_x, _clover_y, _clover_scale, _clover_scale, _clover_rotation, c_white, _alpha);
         }
     }
 };
@@ -418,7 +433,8 @@ if (screen == "inventory") {
         if (_inventory_y < 200 || _inventory_y > 500) continue;
         draw_set_color(_inventory_index == inventory_cursor ? make_color_rgb(220, 235, 230) : make_color_rgb(238, 242, 248));
         draw_roundrect(_inventory_x, _inventory_y, _inventory_x + 330, _inventory_y + 225, false);
-        draw_pet_sprite_fit(_inventory_pet.sprite, _inventory_x + 15, _inventory_y + 35, 115, 120, pet_quantities[_inventory_index] > 0 ? 1 : 0.25);
+        var _inventory_sprite = _inventory_pet.id == "lucky_jack" ? _inventory_pet.level_sprites[0] : _inventory_pet.sprite;
+        draw_pet_sprite_fit(_inventory_sprite, _inventory_x + 15, _inventory_y + 35, 115, 120, pet_quantities[_inventory_index] > 0 ? 1 : 0.25);
         draw_set_halign(fa_left); draw_set_color(make_color_rgb(35, 48, 70));
         var _inventory_name = string_replace(_inventory_pet.name, " (Placeholder)", "");
         draw_text_transformed(_inventory_x + 145, _inventory_y + 40, _inventory_name, fit_text_scale(_inventory_name, 165, 1.05), fit_text_scale(_inventory_name, 165, 1.05), 0);
@@ -432,6 +448,12 @@ if (screen == "inventory") {
     draw_set_color(c_white); draw_text_transformed(1538, 300, "UP", 1.05, 1.05, 0); draw_text_transformed(1538, 550, "DOWN", 0.85, 0.85, 0);
     draw_set_color(can_sell_pet(inventory_cursor) ? make_color_rgb(80, 175, 135) : make_color_rgb(155, 165, 180)); draw_roundrect(620, 790, 980, 855, false);
     draw_set_color(c_white); draw_text(800, 823, can_sell_pet(inventory_cursor) ? "SELL SELECTED PET (S / ENTER)" : (catalog.pets[inventory_cursor].rarity == 4 && pet_quantities[inventory_cursor] > 0 ? "EXALTED - NOT SELLABLE" : (catalog.pets[inventory_cursor].owner_only && pet_quantities[inventory_cursor] == 1 ? "SPECIAL OWNER COPY" : "NO COPY TO SELL")));
+    if (catalog.pets[inventory_cursor].id == "lucky_jack") {
+        var _lucky_owned = pet_quantities[inventory_cursor] > 0;
+        draw_set_color(_lucky_owned ? make_color_rgb(42, 145, 82) : make_color_rgb(155, 165, 180)); draw_roundrect(1030, 790, 1390, 855, false);
+        draw_set_color(c_white);
+        draw_text(1210, 823, _lucky_owned ? "LEVELS UP WHILE PLACED IN BATTLE" : "OWN LUCKY JACK TO USE IN BATTLE");
+    }
     if (economy_message != "") { draw_set_color(make_color_rgb(55, 115, 80)); draw_text(_gw * 0.5, 755, economy_message); }
     draw_set_color(make_color_rgb(75, 88, 112)); draw_text(150, 835, "ESC - Back");
     if (sale_confirm_stage > 0) {
@@ -1087,11 +1109,12 @@ if (screen == "battle") {
             draw_set_color(make_color_rgb(48, 62, 82));
             draw_text(_vertical_health_number_x, _side_pet_y + 61, string(_side_pet.health));
 
-            if (_side_pet.definition.sprite != -1) {
+            var _side_pet_sprite = bp_pet_state_sprite(_side_pet);
+            if (_side_pet_sprite != -1) {
                 if (_side_is_actor && _battle_side == 0) {
-                    draw_pet_sprite_fit(_side_pet.definition.sprite, _side_pet_x + 56, _side_pet_y - 10, 230, 132, _side_pet.health > 0 ? 1 : 0.32);
+                    draw_pet_sprite_fit(_side_pet_sprite, _side_pet_x + 56, _side_pet_y - 10, 230, 132, _side_pet.health > 0 ? 1 : 0.32);
                 } else {
-                    draw_pet_sprite_fit(_side_pet.definition.sprite, _side_pet_x + 72, _side_pet_y, 200, 116, _side_pet.health > 0 ? 1 : 0.32);
+                    draw_pet_sprite_fit(_side_pet_sprite, _side_pet_x + 72, _side_pet_y, 200, 116, _side_pet.health > 0 ? 1 : 0.32);
                 }
             }
 
@@ -1127,15 +1150,39 @@ if (screen == "battle") {
     // The selected pet's full health is always shown to the right of its attacks.
     var _tray_health_ratio = clamp(_tray_pet.health / _tray_pet.definition.max_health, 0, 1);
     draw_set_color(make_color_rgb(245, 247, 251));
-    draw_roundrect(1015, 735, 1530, 805, false);
+    var _tray_is_lucky = _tray_pet.definition.id == "lucky_jack";
+    var _tray_health_right = _tray_is_lucky ? 1230 : 1530;
+    draw_roundrect(1015, 735, _tray_health_right, 805, false);
     draw_set_color(make_color_rgb(42, 58, 80));
-    draw_text(1272, 752, string_replace(_tray_pet.definition.name, " (Placeholder)", "") + " HEALTH");
+    var _tray_health_center = (1015 + _tray_health_right) * 0.5;
+    draw_text(_tray_health_center, 752, string_replace(_tray_pet.definition.name, " (Placeholder)", "") + " HEALTH");
     draw_set_color(make_color_rgb(218, 225, 235));
-    draw_roundrect(1050, 770, 1495, 794, false);
+    var _tray_health_bar_left = 1035;
+    var _tray_health_bar_right = _tray_is_lucky ? 1210 : 1495;
+    draw_roundrect(_tray_health_bar_left, 770, _tray_health_bar_right, 794, false);
     draw_set_color(_tray_health_ratio > 0.35 ? make_color_rgb(55, 195, 105) : make_color_rgb(230, 75, 70));
-    draw_roundrect(1050, 770, 1050 + 445 * _tray_health_ratio, 794, false);
+    draw_roundrect(_tray_health_bar_left, 770, _tray_health_bar_left + (_tray_health_bar_right - _tray_health_bar_left) * _tray_health_ratio, 794, false);
     draw_set_color(make_color_rgb(30, 44, 62));
-    draw_text(1272, 782, string(_tray_pet.health) + " / " + string(_tray_pet.definition.max_health));
+    draw_text(_tray_health_center, 782, string(_tray_pet.health) + " / " + string(_tray_pet.definition.max_health));
+    if (_tray_is_lucky) {
+        var _battle_lucky_ready = bp_lucky_can_level_up(_tray_pet, match.round);
+        draw_set_color(_battle_lucky_ready ? make_color_rgb(35, 175, 80) : make_color_rgb(105, 125, 145));
+        draw_roundrect(1245, 735, 1530, 805, false);
+        draw_set_color(make_color_rgb(255, 205, 45));
+        draw_roundrect(1245, 735, 1530, 805, true);
+        draw_set_color(c_white);
+        if (_tray_pet.lucky_level >= 5) {
+            draw_text(1388, 770, "MAX LUCK - LEVEL 5");
+        } else if (_battle_lucky_ready) {
+            draw_text_transformed(1388, 770, "LUCK UP!  LEVEL " + string(_tray_pet.lucky_level + 1), 1.15, 1.15, 0);
+        } else {
+            var _battle_lucky_left = max(0, ceil(bp_lucky_required_seconds(_tray_pet) - _tray_pet.lucky_level_seconds));
+            var _battle_lucky_seconds_text = _battle_lucky_left mod 60 < 10 ? "0" + string(_battle_lucky_left mod 60) : string(_battle_lucky_left mod 60);
+            var _battle_lucky_status = _battle_lucky_left > 0 ? string(_battle_lucky_left div 60) + ":" + _battle_lucky_seconds_text : "WAIT FOR ROUND " + string(_tray_pet.lucky_level_start_round + 1);
+            draw_text(1388, 758, "LEVEL " + string(_tray_pet.lucky_level) + " - " + string(_tray_pet.luck_boost) + "% LUCK");
+            draw_text(1388, 786, _battle_lucky_status);
+        }
+    }
     draw_set_halign(fa_left);
 
     if (false) for (var _p = 0; _p < array_length(match.players); _p++) {

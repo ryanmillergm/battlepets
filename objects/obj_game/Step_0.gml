@@ -700,6 +700,18 @@ switch (screen) {
         break;
 
     case "battle":
+        // Placed Lucky Jacks earn time only while the battle is on screen.
+        var _battle_lucky_elapsed = delta_time / 1000000;
+        for (var _lucky_player = 0; _lucky_player < array_length(match.players); _lucky_player++) {
+            for (var _lucky_slot = 0; _lucky_slot < array_length(match.players[_lucky_player].pets); _lucky_slot++) {
+                var _placed_lucky = match.players[_lucky_player].pets[_lucky_slot];
+                if (_placed_lucky.definition.id == "lucky_jack" && _placed_lucky.lucky_level < 5) {
+                    _placed_lucky.lucky_level_seconds = min(bp_lucky_required_seconds(_placed_lucky), _placed_lucky.lucky_level_seconds + _battle_lucky_elapsed);
+                    if (match.players[_lucky_player].is_bot && bp_lucky_can_level_up(_placed_lucky, match.round)) bp_lucky_level_up(_placed_lucky, match.round);
+                }
+            }
+        }
+
         if (combat_fx_timer > 0) {
             combat_fx_timer -= 1;
             if (combat_fx_timer <= 0) {
@@ -771,6 +783,12 @@ switch (screen) {
                 if (_battle_mx >= 700 && _battle_mx <= 970) { selected_action = "card"; battle_action_armed = true; }
             }
 
+            // Luck Up transforms the selected Lucky Jack without spending a turn.
+            if (_battle_mx >= 1245 && _battle_mx <= 1530 && _battle_my >= 735 && _battle_my <= 805 && selected_actor >= 0) {
+                var _clicked_lucky = _player.pets[selected_actor];
+                if (bp_lucky_level_up(_clicked_lucky, match.round)) match.last_message = _player.name + " Luck Upgraded Lucky Jack to Level " + string(_clicked_lucky.lucky_level) + "!";
+            }
+
             if (battle_view_player == _current || battle_view_player < 0 || battle_view_player >= array_length(match.players)) battle_view_player = (_current + 1) mod array_length(match.players);
             for (var _enemy_pet_click = 0; _enemy_pet_click < _battle_team_size; _enemy_pet_click++) {
                 var _enemy_pet_x = 945;
@@ -836,6 +854,10 @@ switch (screen) {
         if (keyboard_check_pressed(ord("1"))) { selected_action = "basic"; battle_action_armed = true; }
         if (keyboard_check_pressed(ord("2"))) { selected_action = "super"; battle_action_armed = true; }
         if (keyboard_check_pressed(ord("3"))) { selected_action = "card"; battle_action_armed = true; }
+        if (keyboard_check_pressed(ord("U")) && selected_actor >= 0) {
+            var _key_lucky = _player.pets[selected_actor];
+            if (bp_lucky_level_up(_key_lucky, match.round)) match.last_message = _player.name + " Luck Upgraded Lucky Jack to Level " + string(_key_lucky.lucky_level) + "!";
+        }
 
         if (keyboard_check_pressed(ord("Q")) || keyboard_check_pressed(ord("E"))) {
             var _direction = keyboard_check_pressed(ord("Q")) ? -1 : 1;
